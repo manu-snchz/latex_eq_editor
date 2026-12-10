@@ -2,7 +2,7 @@
 
 # Latex equation editor
 
-**Construye ecuaciones LaTeX pulsando botones y expórtalas como imagen sin pixelar.**
+**Construye ecuaciones LaTeX pulsando botones y expórtalas como imagen o como un video sin pixelar.**
 
 [![Demo en vivo](https://img.shields.io/badge/demo-en%20vivo-0e5a6b?style=for-the-badge)](https://manu-snchz.github.io/latex_eq_editor/)
 ![Sin dependencias](https://img.shields.io/badge/build-no%20necesita-444?style=for-the-badge)
