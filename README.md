@@ -79,17 +79,6 @@ python3 -m http.server 8000
 # y abre http://localhost:8000
 ```
 
-## Publicarlo en GitHub Pages
-
-1. Sube el repositorio a GitHub.
-2. En **Settings → Pages**, elige *Deploy from a branch*, rama `main` y carpeta `/ (root)`.
-3. En un par de minutos estará disponible en `https://<usuario>.github.io/<repositorio>/`.
-
-MathJax va incluido en [`vendor/mathjax`](vendor/mathjax), así que la página no depende de ninguna CDN y funciona sin conexión.
-
-> **Nota sobre la caché:** `index.html` carga `style.css`, `data.js` y `app.js` con un parámetro de versión (`?v=9`).
-> Si modificas alguno de ellos, súbelo (`?v=10`, `?v=11`…) para que los navegadores descarguen la versión nueva.
-
 ## Estructura del proyecto
 
 ```
