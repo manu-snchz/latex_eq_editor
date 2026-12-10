@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Latex equation editor</title>
 <meta name="description" content="Editor de ecuaciones LaTeX con botones para todas las funciones, editor de matrices y tablas, biblioteca de ecuaciones y exportación a PNG/SVG sin pixelar.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M9 8h14M9 24h14M9 8l8 8-8 8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230e5a6b'/%3E%3Cpath d='M9 8h14M9 24h14M9 8l8 8-8 8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=3">
 <script>
   window.MathJax = {
     tex: { packages: {'[-]': ['noundefined']}, formatError: function (jax, err) { throw err; } },
@@ -21,8 +21,10 @@
 <div id="mjx-fail" class="banner" hidden>No se pudo cargar MathJax. Abre la página desde GitHub Pages o con un servidor local (no con doble clic).</div>
 
 <header class="top">
-  <h1><span class="logo">∑</span> Latex equation editor</h1>
-  <p>Pulsa los botones para construir la ecuación: no hace falta saber LaTeX.</p>
+  <div class="top-row">
+    <h1><span class="logo">∑</span> Latex <em>equation</em> editor</h1>
+    <p>Construye la ecuación con botones · expórtala sin pixelar</p>
+  </div>
 </header>
 
 <main class="page">
@@ -137,7 +139,7 @@
 </dialog>
 
 <div id="toast" class="toast" hidden></div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
