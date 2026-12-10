@@ -42,7 +42,7 @@ const PALETTE = [
   { id: 'funcs', name: 'Funciones', groups: [
     bs('sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh coth'),
     bs('ln log exp lim limsup liminf max min sup inf arg deg det dim ker gcd hom Pr'),
-    [R`\log_{@@}`, R`\sin^{2}`, R`\cos^{2}`, R`\operatorname{@@}`, R`\operatorname{sgn}`, R`\operatorname{Re}`, R`\operatorname{Im}`, R`\operatorname{tr}`, R`\operatorname{rank}`, R`\operatorname{arcsinh}`, R`\operatorname{sinc}`, R`\operatorname*{argmax}_{x}`, R`\operatorname*{argmin}_{x}`],
+    [R`\log_{@@}`, R`\sin^{2}`, R`\cos^{2}`, R`\operatorname{@@}`, R`\operatorname{sgn}`, R`\operatorname{Re}`, R`\operatorname{Im}`, R`\operatorname{tr}`, R`\operatorname{rank}`, R`\operatorname{arcsinh}`, R`\operatorname{sinc}`, R`a\bmod n`, R`\pmod{@@}`, R`\mod{@@}`, R`\operatorname*{argmax}_{x}`, R`\operatorname*{argmin}_{x}`],
     [R`f(x)`, R`f'(x)`, R`f^{-1}(x)`, R`f\colon A\to B`, R`g\circ f`, R`\lfloor x\rfloor`, R`\lceil x\rceil`, R`\{x\}`, R`n!`, R`\binom{n}{k}`],
   ]},
   { id: 'accents', name: 'Acentos y fuentes', groups: [

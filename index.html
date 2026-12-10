@@ -6,7 +6,7 @@
 <title>Latex equation editor</title>
 <meta name="description" content="Editor de ecuaciones LaTeX con botones para todas las funciones, editor de matrices y tablas, biblioteca de ecuaciones y exportación a PNG/SVG sin pixelar.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%230e5a6b'/%3E%3Cpath d='M9 8h14M9 24h14M9 8l8 8-8 8' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script>
   window.MathJax = {
     tex: { packages: {'[-]': ['noundefined']}, formatError: function (jax, err) { throw err; } },
@@ -52,6 +52,7 @@
     <section class="card">
       <div class="card-head"><h2>Código LaTeX</h2>
         <span class="mini-actions">
+          <label class="check-auto" title="Al escribir { ( [ se añade automáticamente } ) ]"><input type="checkbox" id="o-autoclose"> Cerrar llaves y paréntesis solo</label>
           <button class="link" id="btn-nobreaks">Quitar saltos de línea</button>
           <button class="link" id="btn-clear">Vaciar</button>
         </span>
@@ -141,7 +142,7 @@
 </dialog>
 
 <div id="toast" class="toast" hidden></div>
-<script src="data.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

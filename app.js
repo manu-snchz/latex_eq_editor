@@ -27,7 +27,7 @@ function h(tag, props = {}, ...kids) {
 }
 
 /* ===================== estado ===================== */
-const cfg = Object.assign({ display: true, size: 72, scale: 4, ink: '#000000', bg: 'transparent', bgc: '#fff7d6', tab: 'basic', lang: 'es' }, load(LS.cfg, {}));
+const cfg = Object.assign({ display: true, size: 72, scale: 4, ink: '#000000', bg: 'transparent', bgc: '#fff7d6', tab: 'basic', lang: 'es', autoclose: true }, load(LS.cfg, {}));
 let library = load(LS.lib, []);
 let doc = Object.assign({ id: null, name: '', tex: '' }, load(LS.draft, {}));
 let cur = null, renderToken = 0, lastDeleted = null;
@@ -51,7 +51,7 @@ const SVG_CSS = 'line[data-line],rect[data-frame]{stroke-width:70px;fill:none}.m
    se sustituye cada \operador por su nombre en el idioma elegido. El LaTeX que escribes no cambia. */
 const LANGS = {
   en: { name: 'English', ops: {} },
-  es: { name: 'Español', ops: { lim: 'l\\acute{ı}m', limsup: 'l\\acute{ı}m\\,sup', liminf: 'l\\acute{ı}m\\,\\acute{ı}nf', max: 'm\\acute{a}x', min: 'm\\acute{ı}n', inf: '\\acute{ı}nf', sin: 'sen', tan: 'tg', cot: 'cotg', csc: 'cosec', arcsin: 'arcsen', arctan: 'arctg', arccot: 'arccotg', sinh: 'senh', tanh: 'tgh', coth: 'cotgh', csch: 'cosech', gcd: 'mcd' } },
+  es: { name: 'Español', ops: { lim: 'l\\acute{ı}m', limsup: 'l\\acute{ı}m\\,sup', liminf: 'l\\acute{ı}m\\,\\acute{ı}nf', max: 'm\\acute{a}x', min: 'm\\acute{ı}n', inf: '\\acute{ı}nf', sin: 'sen', tan: 'tg', cot: 'cotg', csc: 'cosec', arcsin: 'arcsen', arctan: 'arctg', arccot: 'arccotg', sinh: 'senh', tanh: 'tgh', coth: 'cotgh', csch: 'cosech', gcd: 'mcd', mod: 'm\\acute{o}d' } },
   pt: { name: 'Português', ops: { max: 'm\\acute{a}x', min: 'm\\acute{ı}n', inf: '\\acute{ı}nf', sin: 'sen', tan: 'tg', cot: 'cotg', csc: 'cossec', arcsin: 'arcsen', arctan: 'arctg', sinh: 'senh', tanh: 'tgh', coth: 'cotgh', gcd: 'mdc', limsup: 'lim\\,sup', liminf: 'lim\\,inf' } },
   it: { name: 'Italiano', ops: { sin: 'sen', tan: 'tg', cot: 'cotg', csc: 'cosec', arcsin: 'arcsen', arctan: 'arctg', sinh: 'senh', tanh: 'tgh', coth: 'cotgh', gcd: 'MCD', limsup: 'lim\\,sup', liminf: 'lim\\,inf' } },
   fr: { name: 'Français', ops: { sinh: 'sh', cosh: 'ch', tanh: 'th', gcd: 'pgcd', limsup: 'lim\\,sup', liminf: 'lim\\,inf' } },
@@ -60,8 +60,10 @@ const LIMIT_OPS = new Set(['lim', 'limsup', 'liminf', 'max', 'min', 'inf', 'sup'
 const OP_RE = /\\(limsup|liminf|arcsin|arctan|arccot|sinh|cosh|tanh|coth|csch|sin|tan|cot|csc|gcd|lim|max|min|inf)(?![a-zA-Z@])/g;
 function localize(tex) {
   const ops = (LANGS[cfg.lang] || LANGS.en).ops;
-  if (!Object.keys(ops).length) return tex;
-  return tex.replace(OP_RE, (m, op) => ops[op] ? R`\mathop{\mathrm{` + ops[op] + (LIMIT_OPS.has(op) ? R`}\mkern3mu}` : R`}}\nolimits`) : m);
+  // \bmod, \pmod y \mod se redefinen siempre (MathJax guarda las macros entre llamadas, y así al cambiar de idioma no se quedan las del anterior)
+  const m = R`\mathrm{` + (ops.mod || 'mod') + '}';
+  const defs = R`\def\bmod{\mathbin{` + m + R`}}\def\pmod#1{\mkern18mu(` + m + R`\,\,#1)}\def\mod#1{\mkern18mu` + m + R`\,\,#1}`;
+  return defs + tex.replace(OP_RE, (m, op) => ops[op] ? R`\mathop{\mathrm{` + ops[op] + (LIMIT_OPS.has(op) ? R`}\mkern3mu}` : R`}}\nolimits`) : m);
 }
 
 async function texToSvg(tex, display) {
@@ -535,11 +537,32 @@ function syncUi() {
   renderLibrary();
 }
 
+/* Cierre automático: al escribir { ( [ se añade } ) ] y el cursor queda dentro.
+   Si hay texto seleccionado, lo envuelve. Escribir el cierre sobre uno ya puesto lo salta,
+   y Retroceso entre un par vacío borra los dos. No actúa tras una barra invertida (\\{ \\}). */
+const PAIRS = { '{': '}', '(': ')', '[': ']' }, CLOSERS = new Set(Object.values(PAIRS));
+function autoClose(e) {
+  if (!cfg.autoclose || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const ta = el.tex, s = ta.selectionStart, end = ta.selectionEnd, v = ta.value, esc = v[s - 1] === '\\';
+  const put = t => { if (!document.execCommand('insertText', false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end'); };
+  if (PAIRS[e.key] && !esc) {
+    e.preventDefault();
+    const sel = v.slice(s, end);
+    put(e.key + sel + PAIRS[e.key]);
+    const c = s + 1 + sel.length; ta.setSelectionRange(c, c); onInput();
+  } else if (CLOSERS.has(e.key) && s === end && v[s] === e.key && !esc) {
+    e.preventDefault(); ta.setSelectionRange(s + 1, s + 1);
+  } else if (e.key === 'Backspace' && s === end && s > 0 && PAIRS[v[s - 1]] === v[s] && v[s - 2] !== '\\') {
+    e.preventDefault(); ta.setSelectionRange(s - 1, s + 1); put(''); onInput();
+  }
+}
+
 function bind() {
   el.tex.addEventListener('input', onInput);
   el.tex.addEventListener('keydown', e => {
     if (e.key === 'Tab' && !e.shiftKey) { const i = el.tex.value.indexOf('{}', el.tex.selectionEnd); if (i >= 0) { e.preventDefault(); el.tex.setSelectionRange(i + 1, i + 1); } }
   });
+  el.tex.addEventListener('keydown', autoClose);
   document.addEventListener('keydown', e => {
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 's') { e.preventDefault(); saveFormula(e.shiftKey); }
@@ -553,6 +576,7 @@ function bind() {
   $('#btn-undo').onclick = () => { el.tex.focus(); document.execCommand('undo'); onInput(); };
   $('#btn-redo').onclick = () => { el.tex.focus(); document.execCommand('redo'); onInput(); };
   $('#btn-clear').onclick = () => { doc = { id: null, name: '', tex: '' }; el.tex.value = ''; el.name.value = ''; store(LS.draft, doc); updatePreview(); renderLibrary(); el.tex.focus(); };
+  $('#o-autoclose').checked = cfg.autoclose; $('#o-autoclose').onchange = e => { cfg.autoclose = e.target.checked; saveCfg(); };
   $('#btn-nobreaks').onclick = () => { el.tex.value = el.tex.value.replace(/\s*\n\s*/g, ' '); onInput(); };
 
   $('#seg-mode').onclick = e => { const v = e.target.dataset.val; if (!v) return; cfg.display = v === 'display'; saveCfg(); syncUi(); updatePreview(); };
