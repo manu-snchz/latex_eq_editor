@@ -32,6 +32,7 @@ y usarlo desde cualquier dispositivo.
 | **Barra de botones** | 14 categorías: básico, griegas, operadores, relaciones, flechas, conjuntos y lógica, funciones, acentos y fuentes, delimitadores, cálculo, estructuras, física e ingeniería, química y formato. |
 | **Matrices y tablas** | Editor visual de matrices (paréntesis, corchetes, llaves, determinante, aumentada), tablas con bordes y alineación, sistemas de ecuaciones lineales, funciones a trozos y ecuaciones alineadas. |
 | **Biblioteca de ecuaciones** | Más de 150 ecuaciones clásicas (álgebra, cálculo, física, electrónica y señales, química, probabilidad…) con buscador. |
+| **Idioma de los operadores** | Elige Español, English, Português, Italiano o Français: `\lim`, `\sin`, `\tan`, `\max`… se dibujan como *lím*, *sen*, *tg*, *máx*… tanto en pantalla como en el PNG/SVG. El LaTeX que escribes no cambia. |
 | **Color y tamaño** | Aplícalos al texto seleccionado desde la barra. |
 | **Exportación nítida** | PNG a calidad normal (×2), alta (×4) o máxima (×8), SVG vectorial, copiar imagen, copiar LaTeX y copiar enlace. Fondo transparente, blanco o de otro color. |
 | **Mis fórmulas** | Guarda tus ecuaciones en el navegador, con búsqueda y copia de seguridad `.json`. |
@@ -83,8 +84,8 @@ python3 -m http.server 8000
 
 MathJax va incluido en [`vendor/mathjax`](vendor/mathjax), así que la página no depende de ninguna CDN y funciona sin conexión.
 
-> **Nota sobre la caché:** `index.html` carga `style.css`, `data.js` y `app.js` con un parámetro de versión (`?v=3`).
-> Si modificas alguno de ellos, súbelo (`?v=4`, `?v=5`…) para que los navegadores descarguen la versión nueva.
+> **Nota sobre la caché:** `index.html` carga `style.css`, `data.js` y `app.js` con un parámetro de versión (`?v=4`).
+> Si modificas alguno de ellos, súbelo (`?v=5`, `?v=6`…) para que los navegadores descarguen la versión nueva.
 
 ## Estructura del proyecto
 

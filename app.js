@@ -27,7 +27,7 @@ function h(tag, props = {}, ...kids) {
 }
 
 /* ===================== estado ===================== */
-const cfg = Object.assign({ display: true, size: 72, scale: 4, ink: '#000000', bg: 'transparent', bgc: '#fff7d6', tab: 'basic' }, load(LS.cfg, {}));
+const cfg = Object.assign({ display: true, size: 72, scale: 4, ink: '#000000', bg: 'transparent', bgc: '#fff7d6', tab: 'basic', lang: 'es' }, load(LS.cfg, {}));
 let library = load(LS.lib, []);
 let doc = Object.assign({ id: null, name: '', tex: '' }, load(LS.draft, {}));
 let cur = null, renderToken = 0, lastDeleted = null;
@@ -47,16 +47,33 @@ const mjReady = new Promise(res => {
 // las líneas de tablas/matrices y el grosor del trazo se vean igual en la web y al exportar.
 const SVG_CSS = 'line[data-line],rect[data-frame]{stroke-width:70px;fill:none}.mjx-dashed{stroke-dasharray:140}' +
   '.mjx-dotted{stroke-linecap:round;stroke-dasharray:0,140}path[data-c],use[data-c]{stroke-width:3}';
+/* Idioma de los operadores (lím, sen, tg…): MathJax siempre escribe «lim», «sin»…, así que al dibujar
+   se sustituye cada \operador por su nombre en el idioma elegido. El LaTeX que escribes no cambia. */
+const LANGS = {
+  en: { name: 'English', ops: {} },
+  es: { name: 'Español', ops: { lim: 'l\\acute{ı}m', limsup: 'l\\acute{ı}m\\,sup', liminf: 'l\\acute{ı}m\\,\\acute{ı}nf', max: 'm\\acute{a}x', min: 'm\\acute{ı}n', inf: '\\acute{ı}nf', sin: 'sen', tan: 'tg', cot: 'cotg', csc: 'cosec', arcsin: 'arcsen', arctan: 'arctg', arccot: 'arccotg', sinh: 'senh', tanh: 'tgh', coth: 'cotgh', csch: 'cosech', gcd: 'mcd' } },
+  pt: { name: 'Português', ops: { max: 'm\\acute{a}x', min: 'm\\acute{ı}n', inf: '\\acute{ı}nf', sin: 'sen', tan: 'tg', cot: 'cotg', csc: 'cossec', arcsin: 'arcsen', arctan: 'arctg', sinh: 'senh', tanh: 'tgh', coth: 'cotgh', gcd: 'mdc', limsup: 'lim\\,sup', liminf: 'lim\\,inf' } },
+  it: { name: 'Italiano', ops: { sin: 'sen', tan: 'tg', cot: 'cotg', csc: 'cosec', arcsin: 'arcsen', arctan: 'arctg', sinh: 'senh', tanh: 'tgh', coth: 'cotgh', gcd: 'MCD', limsup: 'lim\\,sup', liminf: 'lim\\,inf' } },
+  fr: { name: 'Français', ops: { sinh: 'sh', cosh: 'ch', tanh: 'th', gcd: 'pgcd', limsup: 'lim\\,sup', liminf: 'lim\\,inf' } },
+};
+const LIMIT_OPS = new Set(['lim', 'limsup', 'liminf', 'max', 'min', 'inf', 'sup', 'gcd']);
+const OP_RE = /\\(limsup|liminf|arcsin|arctan|arccot|sinh|cosh|tanh|coth|csch|sin|tan|cot|csc|gcd|lim|max|min|inf)(?![a-zA-Z@])/g;
+function localize(tex) {
+  const ops = (LANGS[cfg.lang] || LANGS.en).ops;
+  if (!Object.keys(ops).length) return tex;
+  return tex.replace(OP_RE, (m, op) => ops[op] ? R`\mathop{\mathrm{` + ops[op] + (LIMIT_OPS.has(op) ? R`}\mkern3mu}` : R`}}\nolimits`) : m);
+}
+
 async function texToSvg(tex, display) {
   await mjReady;
-  const node = await MathJax.tex2svgPromise(tex, { display, em: 16, ex: 8, containerWidth: 1280 });
+  const node = await MathJax.tex2svgPromise(localize(tex), { display, em: 16, ex: 8, containerWidth: 1280 });
   const svg = node.querySelector('svg');
   const st = document.createElementNS(SVGNS, 'style'); st.textContent = SVG_CSS; svg.insertBefore(st, svg.firstChild);
   return { svg, vb: svg.getAttribute('viewBox').split(/\s+/).map(Number) };
 }
 const miniCache = new Map();
 async function miniSvg(tex, fs, display = false) {
-  const key = fs + '|' + display + '|' + tex;
+  const key = cfg.lang + '|' + fs + '|' + display + '|' + tex;
   if (miniCache.has(key)) return miniCache.get(key);
   const { svg, vb } = await texToSvg(tex, display);
   ['style', 'role', 'focusable', 'aria-hidden'].forEach(a => svg.removeAttribute(a));
@@ -227,6 +244,13 @@ async function buildSymbols() {
     try { b.innerHTML = await miniSvg(showTex(sn), sn.length > 38 ? 13 : 21); } catch { b.textContent = sn.slice(0, 8); }
     b.classList.remove('loading');
   }
+}
+
+function initLang() {
+  const sel = $('#sel-lang');
+  Object.entries(LANGS).forEach(([k, v]) => sel.append(h('option', { value: k, selected: k === cfg.lang }, v.name)));
+  sel.value = cfg.lang;
+  sel.onchange = () => { cfg.lang = sel.value; saveCfg(); buildSymbols(); updatePreview(); renderLibrary(); toast('Idioma de operadores: ' + LANGS[cfg.lang].name); };
 }
 
 function initSelects() {
@@ -561,6 +585,6 @@ function bind() {
 const fromHash = readHash();
 if (fromHash) { doc = { id: null, name: '', tex: fromHash.tex }; cfg.display = !fromHash.inline; }
 el.tex.value = doc.tex; el.name.value = doc.name || '';
-initSelects(); bind(); buildTabs(); buildSymbols(); syncUi(); updatePreview();
-window.__lee = { PALETTE, EQUATIONS, texToSvg, GEN, T };   // para pruebas
+initSelects(); initLang(); bind(); buildTabs(); buildSymbols(); syncUi(); updatePreview();
+window.__lee = { PALETTE, EQUATIONS, texToSvg, GEN, T, cfg, localize };   // para pruebas
 })();
