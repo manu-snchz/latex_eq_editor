@@ -1,33 +1,31 @@
-# PlanoTeX — editor de ecuaciones LaTeX
+# Latex equation editor
 
-Mesa de delineante para ecuaciones: escribes LaTeX, ves el dibujo en una hoja con cotas y cajetín,
-lo archivas en tu biblioteca y lo exportas **sin pixelar**.
+Editor de ecuaciones LaTeX **con botones**: construyes la fórmula pulsando símbolos y estructuras,
+sin tener que saber LaTeX, y la exportas como imagen sin pixelar.
 
-- **Exportación nítida**: la ecuación se dibuja en vectores (MathJax → SVG) y el PNG se rasteriza
-  directamente a la resolución elegida (×1, ×2, ×4, ×8). También puedes descargar el **SVG** vectorial.
-- **Archivo de planos**: guarda fórmulas con nombre y etiquetas en el navegador (`localStorage`),
-  con búsqueda, duplicar, eliminar con deshacer y copia de seguridad `.json` (exportar/importar).
-- **Paleta de símbolos** por categorías, con huecos `{}` (salta con `Tab`) y envoltura de la selección.
-- Soporta AMS, `\cancel`, `\color`, `\ce{}` (química), `physics`, etc.
-- Opciones: tamaño de letra, margen, color de tinta, fondo transparente/blanco/otro, modo bloque o en línea.
-- **Copiar enlace**: la fórmula viaja dentro de la URL (`#t=...`).
-- Dos papeles: plano azul y papel de delineante.
-- Atajos: `Ctrl/⌘+S` archivar · `Ctrl/⌘+Shift+S` archivar como nuevo · `Ctrl/⌘+E` descargar PNG.
+- **Barra de botones** por categorías: básico, griegas, operadores, relaciones, flechas, conjuntos y lógica,
+  funciones, acentos y fuentes, delimitadores, cálculo, estructuras, física e ingeniería, química y formato.
+  Selecciona texto y pulsa un botón para envolverlo; `Tab` salta al siguiente hueco `{}`.
+- **Matrices y tablas**: editor visual de matrices (paréntesis, corchetes, determinante, aumentada…), tablas con
+  bordes y alineación, sistemas de ecuaciones lineales, funciones a trozos y ecuaciones alineadas.
+- **Biblioteca de 150 ecuaciones** (álgebra, cálculo, física, electrónica y señales, química, probabilidad…) con búsqueda.
+- **Color y tamaño** del texto seleccionado desde la barra.
+- **Exportación nítida**: PNG (calidad normal ×2, alta ×4 o máxima ×8), SVG vectorial, copiar imagen, copiar LaTeX
+  y copiar enlace (la ecuación viaja en la URL). Fondo transparente, blanco u otro color.
+- **Mis fórmulas**: guarda ecuaciones en el navegador (`localStorage`), con copia de seguridad `.json`.
 
 ## Publicar en GitHub Pages
 
-1. Sube esta carpeta a un repositorio.
-2. *Settings → Pages → Deploy from a branch → `main` / `(root)`*.
-3. Abre `https://<usuario>.github.io/<repositorio>/`.
+*Settings → Pages → Deploy from a branch → `main` / `(root)`*. No hay build ni dependencias externas:
+MathJax 3.2.2 está incluido en `vendor/mathjax/` (licencia Apache-2.0), así que funciona también sin conexión.
 
-No hay build ni dependencias: es HTML + CSS + JS. MathJax 3.2.2 va incluido en `vendor/mathjax/`
-(licencia Apache-2.0), así que funciona también sin conexión. Solo las tipografías de la interfaz
-vienen de Google Fonts (si no cargan, usa tipografías del sistema).
+Para probarlo en local, no abras `index.html` con doble clic; usa `python3 -m http.server` y entra en `http://localhost:8000`.
 
-> Abre la página desde un servidor (GitHub Pages o `python3 -m http.server`), no con doble clic
-> sobre `index.html`, para que el navegador permita cargar las extensiones de MathJax.
+## Archivos
 
-## Ten en cuenta
-
-Las fórmulas archivadas son por navegador y dispositivo. Para pasarlas de un equipo a otro usa
-*Exportar copia (.json)* e *Importar…*.
+| Archivo | Contenido |
+|---|---|
+| `index.html` | Estructura de la página |
+| `style.css` | Estilos |
+| `data.js` | Botones de cada categoría y biblioteca de ecuaciones (aquí se añaden más) |
+| `app.js` | Lógica: editor, vista previa, matrices/tablas, exportación, biblioteca |

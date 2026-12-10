@@ -1,146 +1,81 @@
-/* PlanoTeX — editor de ecuaciones LaTeX (MathJax SVG → PNG/SVG vectorial) */
+/* Latex equation editor — botones → LaTeX → MathJax (SVG) → PNG/SVG sin pixelar */
 (() => {
 'use strict';
 
 const R = String.raw;
+const { PALETTE, EQUATIONS, COLORS, SIZES } = window.LEE_DATA;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const SVGNS = 'http://www.w3.org/2000/svg';
-const LS = { lib: 'planotex.library.v1', draft: 'planotex.draft.v1', cfg: 'planotex.settings.v1' };
-
-/* =====================================================================
-   Datos: paleta de símbolos y ejemplos
-   "@@" = posición del cursor / texto seleccionado · "{}" = hueco (Tab salta)
-   ===================================================================== */
-const greekLower = 'alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi rho sigma tau upsilon phi varphi chi psi omega'.split(' ').map(n => '\\' + n);
-const greekUpper = 'Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega'.split(' ').map(n => '\\' + n);
-const list = s => s.trim().split(/\s+/);
-
-const PALETTE = [
-  { id: 'basic', name: 'Básico', items: [
-    'x^{@@}', 'x_{@@}', 'x_{@@}^{}', R`\frac{@@}{}`, R`\sqrt{@@}`, R`\sqrt[{}]{@@}`,
-    R`\left(@@\right)`, R`\left[@@\right]`, R`\left\{@@\right\}`, R`\left|@@\right|`, R`\left\langle @@\right\rangle`, R`\left\lfloor @@\right\rfloor`,
-    R`\sum_{i=1}^{n} @@`, R`\prod_{i=1}^{n} @@`, R`\int_{a}^{b} @@\,dx`, R`\iint_{D} @@`, R`\oint_{C} @@`, R`\lim_{x\to\infty} @@`,
-    R`\frac{d@@}{dx}`, R`\frac{\partial @@}{\partial x}`, R`\binom{@@}{}`, R`\overline{@@}`, R`\vec{@@}`, R`\hat{@@}`,
-    R`\dot{@@}`, R`\ddot{@@}`, R`\tilde{@@}`, R`\underbrace{@@}_{}`, R`\overbrace{@@}^{}`, R`\text{@@}`,
-    R`\mathbb{@@}`, R`\mathcal{@@}`, R`\mathbf{@@}`, R`\boldsymbol{@@}`, R`\mathrm{@@}`, R`\cancel{@@}`,
-  ]},
-  { id: 'greek', name: 'Griegas', items: [...greekLower, ...greekUpper] },
-  { id: 'ops', name: 'Operadores', items: list(R`\pm \mp \times \div \cdot \ast \star \circ \bullet \oplus \otimes \odot \cup \cap \setminus \wedge \vee \neg \nabla \partial \infty \hbar \ell \Re \Im \angle \degree \prime \dots \cdots \vdots \ddots`) },
-  { id: 'rel', name: 'Relaciones', items: ['=', R`\neq`, R`\approx`, R`\sim`, R`\simeq`, R`\cong`, R`\equiv`, '<', '>', R`\leq`, R`\geq`, R`\ll`, R`\gg`, R`\propto`, R`\perp`, R`\parallel`, R`\mid`, R`\nmid`, R`\prec`, R`\succ`, R`\vdash`, R`\models`, R`\doteq`, R`\asymp`] },
-  { id: 'sets', name: 'Conjuntos y lógica', items: list(R`\in \notin \ni \subset \subseteq \supset \supseteq \not\subset \emptyset \varnothing \forall \exists \nexists \land \lor \implies \iff \therefore \because \top \bot`).concat([R`\mathbb{N}`, R`\mathbb{Z}`, R`\mathbb{Q}`, R`\mathbb{R}`, R`\mathbb{C}`, R`\mathbb{P}`, R`\mathbb{E}`, R`\aleph`]) },
-  { id: 'arrows', name: 'Flechas', items: [R`\to`, R`\gets`, R`\leftrightarrow`, R`\Rightarrow`, R`\Leftarrow`, R`\Leftrightarrow`, R`\mapsto`, R`\longrightarrow`, R`\longleftarrow`, R`\longmapsto`, R`\uparrow`, R`\downarrow`, R`\updownarrow`, R`\nearrow`, R`\searrow`, R`\hookrightarrow`, R`\rightleftharpoons`, R`\leadsto`, R`\xrightarrow{@@}`, R`\xleftarrow{@@}`, R`\overset{@@}{=}`, R`\underset{@@}{=}`] },
-  { id: 'funcs', name: 'Funciones', items: list(R`\sin \cos \tan \cot \sec \csc \arcsin \arccos \arctan \sinh \cosh \tanh \ln \log \exp \lim \limsup \liminf \max \min \sup \inf \det \dim \ker \gcd \arg \deg \Pr \hom`) .concat([R`\log_{@@}`, R`\operatorname{@@}`, R`\sqrt[3]{@@}`, R`\lceil @@ \rceil`, R`e^{@@}`]) },
-  { id: 'struct', name: 'Estructuras', items: [
-    R`\begin{pmatrix} @@ & {} \\ {} & {} \end{pmatrix}`,
-    R`\begin{bmatrix} @@ & {} \\ {} & {} \end{bmatrix}`,
-    R`\begin{vmatrix} @@ & {} \\ {} & {} \end{vmatrix}`,
-    R`\begin{pmatrix} @@ & {} & {} \\ {} & {} & {} \\ {} & {} & {} \end{pmatrix}`,
-    R`\begin{pmatrix} @@ \\ {} \\ {} \end{pmatrix}`,
-    R`\begin{cases} @@ & \text{si } {} \\ {} & \text{si } {} \end{cases}`,
-    R`\begin{aligned} @@ &= {} \\ &= {} \end{aligned}`,
-    R`\begin{array}{c|c} @@ & {} \\ \hline {} & {} \end{array}`,
-    R`\begin{matrix} @@ & {} \\ {} & {} \end{matrix}`,
-    R`\left. @@ \right|_{x=a}`,
-    R`\boxed{@@}`, R`\substack{@@ \\ {}}`,
-  ]},
-  { id: 'eng', name: 'Ingeniería', items: [
-    R`\mathrm{j}\omega`, R`e^{\mathrm{j}\omega t}`, R`\mathcal{F}\{@@\}`, R`\mathcal{L}\{@@\}`, R`\mathcal{Z}\{@@\}`,
-    R`\nabla\cdot\vec{@@}`, R`\nabla\times\vec{@@}`, R`\nabla^{2}`, R`\vec{F}=m\vec{a}`, R`\Omega`, R`\mu_0`, R`\varepsilon_0`,
-    R`\langle @@ |`, R`| @@ \rangle`, R`\langle @@ | {} \rangle`, R`\hbar\omega`, R`\frac{1}{2\pi}\int_{-\infty}^{\infty} @@\,d\omega`,
-    R`\sum_{n=-\infty}^{\infty} @@[n]\,z^{-n}`, R`\delta(@@)`, R`\mathrm{sinc}(@@)`, R`\mathrm{rect}\left(@@\right)`,
-    R`\ce{@@}`, R`\ce{H2O}`, R`\ce{A + B -> C}`, R`\mathrm{d}`,
-  ]},
-];
-
-const EXAMPLES = [
-  ['Fórmula cuadrática', R`x=\frac{-b\pm\sqrt{b^{2}-4ac}}{2a}`],
-  ['Identidad de Euler', R`e^{i\pi}+1=0`],
-  ['Integral gaussiana', R`\int_{-\infty}^{\infty} e^{-x^{2}}\,dx=\sqrt{\pi}`],
-  ['Ecuaciones de Maxwell', R`\begin{aligned}
-\nabla\cdot\vec{E} &= \frac{\rho}{\varepsilon_0} &
-\nabla\times\vec{E} &= -\frac{\partial\vec{B}}{\partial t} \\
-\nabla\cdot\vec{B} &= 0 &
-\nabla\times\vec{B} &= \mu_0\vec{J}+\mu_0\varepsilon_0\frac{\partial\vec{E}}{\partial t}
-\end{aligned}`],
-  ['Ecuación de Schrödinger', R`i\hbar\frac{\partial}{\partial t}\Psi(\mathbf{r},t)=\hat{H}\,\Psi(\mathbf{r},t)`],
-  ['Transformada de Fourier', R`X(\omega)=\int_{-\infty}^{\infty} x(t)\,e^{-\mathrm{j}\omega t}\,dt`],
-  ['Transformada de Laplace', R`F(s)=\mathcal{L}\{f(t)\}=\int_{0}^{\infty} f(t)\,e^{-st}\,dt`],
-  ['Serie de Taylor', R`f(x)=\sum_{n=0}^{\infty}\frac{f^{(n)}(a)}{n!}\,(x-a)^{n}`],
-  ['Matriz y determinante', R`A=\begin{pmatrix}a&b\\c&d\end{pmatrix},\qquad \det A=ad-bc`],
-  ['Capacidad de Shannon', R`C=B\log_{2}\!\left(1+\frac{S}{N}\right)`],
-  ['Definición de límite', R`\lim_{x\to a}f(x)=L \iff \forall\varepsilon>0\;\exists\delta>0:\;0<|x-a|<\delta\Rightarrow|f(x)-L|<\varepsilon`],
-  ['Función definida a trozos', R`f(x)=\begin{cases} x^{2} & \text{si } x\ge 0 \\ -x & \text{si } x<0 \end{cases}`],
-  ['Reacción química', R`\ce{2H2 + O2 -> 2H2O}`],
-];
-
-const DEFAULT_TEX = EXAMPLES[0][1];
-
-/* =====================================================================
-   Estado
-   ===================================================================== */
-const cfg = Object.assign({
-  theme: 'blueprint', display: true, fs: 64, scale: 4, pad: 24,
-  ink: '#000000', bg: 'transparent', bgCustom: '#fff6d6', preview: 'plano', tab: 'basic',
-}, load(LS.cfg, {}));
-
-let library = load(LS.lib, []);
-let doc = Object.assign({ id: null, name: '', tags: '', tex: DEFAULT_TEX }, load(LS.draft, {}));
-let cur = null;            // { svg: SVGElement, vb: [x,y,w,h] } de la fórmula actual
-let renderToken = 0;
-let activeTag = '';
-let lastDeleted = null;
+const LS = { lib: 'planotex.library.v1', draft: 'planotex.draft.v1', cfg: 'latexeq.settings.v1' };
 
 function load(k, fb) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } }
-function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('No se pudo guardar en este navegador (almacenamiento lleno o bloqueado).'); } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('No se pudo guardar en este navegador (almacenamiento lleno o bloqueado).'); } }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-/* =====================================================================
-   Elementos
-   ===================================================================== */
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v;
+    else if (k === 'html') e.innerHTML = v;
+    else if (k.startsWith('on')) e[k] = v;
+    else if (['value', 'checked', 'disabled', 'selected', 'hidden'].includes(k)) e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => c != null && e.append(c));
+  return e;
+}
+
+/* ===================== estado ===================== */
+const cfg = Object.assign({ display: true, size: 72, scale: 4, ink: '#000000', bg: 'transparent', bgc: '#fff7d6', tab: 'basic' }, load(LS.cfg, {}));
+let library = load(LS.lib, []);
+let doc = Object.assign({ id: null, name: '', tex: '' }, load(LS.draft, {}));
+let cur = null, renderToken = 0, lastDeleted = null;
+
 const el = {
-  tex: $('#tex'), name: $('#name'), tags: $('#tags'), err: $('#err'), status: $('#status'),
-  formula: $('#formula'), stage: $('#stage'), dimW: $('#dim-w'), dimH: $('#dim-h'),
-  cjName: $('#cj-name'), cjNum: $('#cj-num'), cjScale: $('#cj-scale'), cjSize: $('#cj-size'), cjDate: $('#cj-date'),
-  fs: $('#fs'), fsOut: $('#fs-out'), pad: $('#pad'), padOut: $('#pad-out'),
-  final: $('#final-size'), cards: $('#cards'), chips: $('#chips'), search: $('#search'), count: $('#lib-count'),
-  tabs: $('#tabs'), symbols: $('#symbols'), examples: $('#examples'), toast: $('#toast'),
-  inkCustom: $('#ink-custom'), bgCustom: $('#bg-custom'),
+  tex: $('#tex'), err: $('#err'), preview: $('#preview'), tabs: $('#tabs'), symbols: $('#symbols'),
+  cards: $('#cards'), search: $('#search'), name: $('#name'), count: $('#lib-count'), toast: $('#toast'),
 };
 
-/* =====================================================================
-   MathJax
-   ===================================================================== */
+/* ===================== MathJax ===================== */
 const mjReady = new Promise(res => {
-  const s = $('#mjx');
-  const check = () => {
-    if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(res);
-    else setTimeout(check, 60);
-  };
-  s.addEventListener('error', () => { $('#mjx-fail').hidden = false; });
+  $('#mjx').addEventListener('error', () => { $('#mjx-fail').hidden = false; });
+  const check = () => (window.MathJax && MathJax.startup && MathJax.startup.promise) ? MathJax.startup.promise.then(res) : setTimeout(check, 60);
   check();
 });
-
+// Reglas que MathJax pone en su hoja de estilos global; se incrustan en cada SVG para que
+// las líneas de tablas/matrices y el grosor del trazo se vean igual en la web y al exportar.
+const SVG_CSS = 'line[data-line],rect[data-frame]{stroke-width:70px;fill:none}.mjx-dashed{stroke-dasharray:140}' +
+  '.mjx-dotted{stroke-linecap:round;stroke-dasharray:0,140}path[data-c],use[data-c]{stroke-width:3}';
 async function texToSvg(tex, display) {
   await mjReady;
   const node = await MathJax.tex2svgPromise(tex, { display, em: 16, ex: 8, containerWidth: 1280 });
   const svg = node.querySelector('svg');
-  const vb = svg.getAttribute('viewBox').split(/\s+/).map(Number);
-  return { svg, vb };
+  const st = document.createElementNS(SVGNS, 'style'); st.textContent = SVG_CSS; svg.insertBefore(st, svg.firstChild);
+  return { svg, vb: svg.getAttribute('viewBox').split(/\s+/).map(Number) };
+}
+const miniCache = new Map();
+async function miniSvg(tex, fs, display = false) {
+  const key = fs + '|' + display + '|' + tex;
+  if (miniCache.has(key)) return miniCache.get(key);
+  const { svg, vb } = await texToSvg(tex, display);
+  ['style', 'role', 'focusable', 'aria-hidden'].forEach(a => svg.removeAttribute(a));
+  svg.setAttribute('width', (vb[2] / 1000 * fs).toFixed(2));
+  svg.setAttribute('height', (vb[3] / 1000 * fs).toFixed(2));
+  miniCache.set(key, svg.outerHTML);
+  return svg.outerHTML;
 }
 
-/* =====================================================================
-   Geometría y exportación
-   ===================================================================== */
-function geom(vb, fs, pad) {
-  const p = pad / fs * 1000;
+/* ===================== exportación ===================== */
+const PAD = 0.28;   // margen = 28 % del tamaño de letra
+const bgColor = () => cfg.bg === 'custom' ? cfg.bgc : cfg.bg;
+function geom(vb, fs) {
+  const p = PAD * 1000;
   const vw = vb[2] + 2 * p, vh = vb[3] + 2 * p;
   return { vx: vb[0] - p, vy: vb[1] - p, vw, vh, w: vw / 1000 * fs, h: vh / 1000 * fs };
 }
-function bgColor() { return cfg.bg === 'custom' ? cfg.bgCustom : cfg.bg; }
-
-function buildSvg(scale, forPreview = false) {
-  const g = geom(cur.vb, cfg.fs, cfg.pad);
+function buildSvg(scale) {
+  const g = geom(cur.vb, cfg.size);
   const svg = cur.svg.cloneNode(true);
   ['style', 'role', 'focusable', 'aria-hidden', 'aria-label', 'width', 'height', 'viewBox'].forEach(a => svg.removeAttribute(a));
   svg.setAttribute('xmlns', SVGNS);
@@ -151,225 +86,112 @@ function buildSvg(scale, forPreview = false) {
   const bg = bgColor();
   if (bg !== 'transparent') {
     const r = document.createElementNS(SVGNS, 'rect');
-    r.setAttribute('x', g.vx); r.setAttribute('y', g.vy);
-    r.setAttribute('width', g.vw); r.setAttribute('height', g.vh);
-    r.setAttribute('fill', bg);
+    r.setAttribute('x', g.vx); r.setAttribute('y', g.vy); r.setAttribute('width', g.vw); r.setAttribute('height', g.vh); r.setAttribute('fill', bg);
     svg.insertBefore(r, svg.firstChild);
   }
   svg.setAttribute('style', `color:${cfg.ink}`);
-  let str = new XMLSerializer().serializeToString(svg).replace(/currentColor/g, cfg.ink);
-  return { str, w: g.w * scale, h: g.h * scale, node: svg };
+  const str = new XMLSerializer().serializeToString(svg).replace(/currentColor/g, cfg.ink);
+  return { str, w: g.w * scale, h: g.h * scale };
 }
-
-const MAX_SIDE = 16000, MAX_AREA = 120e6;
 function effectiveScale() {
-  const g = geom(cur.vb, cfg.fs, cfg.pad);
-  let s = cfg.scale;
-  while (s > 1 && (g.w * s > MAX_SIDE || g.h * s > MAX_SIDE || g.w * g.h * s * s > MAX_AREA)) s--;
+  const g = geom(cur.vb, cfg.size); let s = cfg.scale;
+  while (s > 1 && (g.w * s > 16000 || g.h * s > 16000 || g.w * g.h * s * s > 120e6)) s--;
   return s;
 }
-
 function svgToPngBlob(str, w, h) {
   return new Promise((resolve, reject) => {
     const W = Math.max(1, Math.round(w)), H = Math.max(1, Math.round(h));
     const img = new Image();
-    img.decoding = 'sync';
     img.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = W; c.height = H;
-      const ctx = c.getContext('2d');
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, 0, 0, W, H);
-      c.toBlob(b => b ? resolve(b) : reject(new Error('El navegador no pudo crear el PNG (imagen demasiado grande).')), 'image/png');
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, W, H);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('La imagen es demasiado grande para este navegador. Baja la calidad.')), 'image/png');
     };
-    img.onerror = () => reject(new Error('No se pudo rasterizar el SVG.'));
+    img.onerror = () => reject(new Error('No se pudo crear la imagen.'));
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
   });
 }
-
 function download(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  const url = URL.createObjectURL(blob), a = h('a', { href: url, download: filename });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
-function fileBase() {
-  const n = (doc.name || '').trim() || 'ecuacion';
-  return n.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'ecuacion';
+function fileBase(name = doc.name) {
+  return ((name || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase()) || 'ecuacion';
 }
-
 async function exportPng() {
-  if (!cur) return toast('Escribe una fórmula válida primero.');
-  const s = effectiveScale();
-  const { str, w, h } = buildSvg(s);
-  try {
-    const blob = await svgToPngBlob(str, w, h);
-    download(blob, `${fileBase()}@${s}x.png`);
-    toast(`PNG descargado · ${Math.round(w)} × ${Math.round(h)} px` + (s < cfg.scale ? ` (resolución limitada a ×${s} por el navegador)` : ''));
-  } catch (e) { toast(e.message); }
+  if (!cur) return toast('Escribe una ecuación primero.');
+  const s = effectiveScale(), { str, w, h } = buildSvg(s);
+  try { download(await svgToPngBlob(str, w, h), `${fileBase()}.png`); toast('PNG descargado' + (s < cfg.scale ? ' (calidad reducida por el tamaño)' : '')); }
+  catch (e) { toast(e.message); }
 }
 function exportSvg() {
-  if (!cur) return toast('Escribe una fórmula válida primero.');
-  const { str } = buildSvg(1);
-  download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + str], { type: 'image/svg+xml' }), `${fileBase()}.svg`);
-  toast('SVG vectorial descargado');
+  if (!cur) return toast('Escribe una ecuación primero.');
+  download(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + buildSvg(1).str], { type: 'image/svg+xml' }), `${fileBase()}.svg`);
+  toast('SVG descargado');
 }
 async function copyImage() {
-  if (!cur) return toast('Escribe una fórmula válida primero.');
-  if (!navigator.clipboard || !window.ClipboardItem) return toast('Tu navegador no permite copiar imágenes; usa Descargar PNG.');
-  const s = effectiveScale();
-  const { str, w, h } = buildSvg(s);
-  try {
-    // Safari exige pasar la promesa dentro del ClipboardItem
-    const p = svgToPngBlob(str, w, h);
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]);
-    toast('Imagen copiada al portapapeles');
-  } catch (e) { toast('No se pudo copiar la imagen: ' + (e.message || e)); }
+  if (!cur) return toast('Escribe una ecuación primero.');
+  if (!navigator.clipboard || !window.ClipboardItem) return toast('Tu navegador no permite copiar imágenes; usa «Descargar PNG».');
+  const s = effectiveScale(), { str, w, h } = buildSvg(s);
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': svgToPngBlob(str, w, h) })]); toast('Imagen copiada'); }
+  catch (e) { toast('No se pudo copiar la imagen: ' + (e.message || e)); }
 }
 async function copyText(t, msg) {
-  try { await navigator.clipboard.writeText(t); toast(msg); }
-  catch { el.tex.select(); document.execCommand('copy'); toast(msg); }
+  try { await navigator.clipboard.writeText(t); } catch { el.tex.select(); document.execCommand('copy'); }
+  toast(msg);
 }
 function shareLink() {
   const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(doc.tex))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return location.href.split('#')[0] + '#t=' + b64 + (cfg.display ? '' : '&i=1') + (doc.name ? '&n=' + encodeURIComponent(doc.name) : '');
+  return location.href.split('#')[0] + '#t=' + b64 + (cfg.display ? '' : '&i=1');
 }
 function readHash() {
   if (!location.hash.startsWith('#t=')) return null;
   try {
     const p = new URLSearchParams(location.hash.slice(1));
-    const b64 = p.get('t').replace(/-/g, '+').replace(/_/g, '/');
-    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-    return { tex: new TextDecoder().decode(bytes), inline: p.get('i') === '1', name: p.get('n') || '' };
+    const bytes = Uint8Array.from(atob(p.get('t').replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    return { tex: new TextDecoder().decode(bytes), inline: p.get('i') === '1' };
   } catch { return null; }
 }
 
-/* =====================================================================
-   Vista previa
-   ===================================================================== */
+/* ===================== vista previa ===================== */
 let debounce;
-function onInput() {
-  doc.tex = el.tex.value;
-  clearTimeout(debounce);
-  debounce = setTimeout(updatePreview, 90);
-  persistDraft(); updateStatus();
-}
-function persistDraft() { store(LS.draft, doc); }
+function onInput() { doc.tex = el.tex.value; store(LS.draft, doc); clearTimeout(debounce); debounce = setTimeout(updatePreview, 90); }
+const isLight = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 170; };
 
 async function updatePreview() {
-  const tex = doc.tex;
-  const token = ++renderToken;
-  if (!tex.trim()) { cur = null; el.formula.innerHTML = ''; el.err.hidden = true; refreshMeta(); return; }
+  const token = ++renderToken, tex = doc.tex;
+  if (!tex.trim()) { cur = null; el.err.hidden = true; el.preview.innerHTML = '<span class="placeholder">Aquí verás la ecuación</span>'; paintBg(); return; }
   try {
     const r = await texToSvg(tex, cfg.display);
     if (token !== renderToken) return;
-    cur = r; el.err.hidden = true;
-    paintPreview();
+    cur = r; el.err.hidden = true; paintPreview();
   } catch (e) {
     if (token !== renderToken) return;
-    el.err.hidden = false;
-    el.err.textContent = '⚠ ' + String(e.message || e).replace(/^TeX parse error:\s*/i, '');
+    el.err.hidden = false; el.err.textContent = '⚠ ' + String(e.message || e).replace(/^TeX parse error:\s*/i, '');
   }
 }
-
+function paintBg() {
+  const bg = bgColor();
+  el.preview.style.background = bg === 'transparent' ? (isLight(cfg.ink) ? '#3a4254' : '#fff') : bg;
+  el.preview.style.color = cfg.ink;
+}
 function paintPreview() {
   if (!cur) return;
-  const previewFs = Math.min(cfg.fs, 56);
-  el.stage.classList.toggle('checker', cfg.preview === 'export' && bgColor() === 'transparent');
-  let node;
-  if (cfg.preview === 'export') {
-    const { str } = buildSvg(1);
-    const wrap = document.createElement('div'); wrap.innerHTML = str; node = wrap.firstChild;
-  } else {
-    node = cur.svg.cloneNode(true);
-    ['style', 'role', 'focusable', 'aria-hidden', 'width', 'height'].forEach(a => node.removeAttribute(a));
-    node.setAttribute('viewBox', cur.vb.join(' '));
-    node.setAttribute('width', (cur.vb[2] / 1000 * previewFs).toFixed(2));
-    node.setAttribute('height', (cur.vb[3] / 1000 * previewFs).toFixed(2));
-  }
-  if (cfg.preview === 'export') {
-    const g = geom(cur.vb, cfg.fs, cfg.pad);
-    const k = Math.min(1, 56 / cfg.fs, 900 / g.w);
-    node.setAttribute('width', (g.w * k).toFixed(2)); node.setAttribute('height', (g.h * k).toFixed(2));
-  }
-  el.formula.replaceChildren(node);
-  refreshMeta();
+  const node = cur.svg.cloneNode(true);
+  ['style', 'role', 'focusable', 'aria-hidden', 'width', 'height'].forEach(a => node.removeAttribute(a));
+  const fs = 44;
+  node.setAttribute('viewBox', cur.vb.join(' '));
+  node.setAttribute('width', (cur.vb[2] / 1000 * fs).toFixed(2));
+  node.setAttribute('height', (cur.vb[3] / 1000 * fs).toFixed(2));
+  el.preview.replaceChildren(node); paintBg();
 }
 
-function refreshMeta() {
-  const num = doc.id ? '#' + String(library.length - library.findIndex(x => x.id === doc.id)).padStart(3, '0') : 'BORRADOR';
-  el.cjName.textContent = (doc.name || '').trim() || 'Sin título';
-  el.cjNum.textContent = num;
-  el.cjDate.textContent = new Date().toLocaleDateString('es-ES');
-  el.cjScale.textContent = cfg.scale + ':1';
-  if (cur) {
-    const s = effectiveScale(); const g = geom(cur.vb, cfg.fs, cfg.pad);
-    const txt = `${Math.round(g.w * s)} × ${Math.round(g.h * s)} px`;
-    el.cjSize.textContent = txt; el.final.textContent = 'PNG: ' + txt + (s < cfg.scale ? ` (×${s})` : '');
-    const trim = cfg.preview === 'export' ? 0 : 2 * cfg.pad * s;
-    el.dimW.textContent = Math.round(g.w * s - trim) + ' px';
-    el.dimH.textContent = Math.round(g.h * s - trim) + ' px';
-  } else { el.cjSize.textContent = '—'; el.final.textContent = '—'; }
-}
+/* ===================== barra de símbolos ===================== */
+const showTex = sn => sn.replace(/\\(text|operatorname|mathrm|textbf|textit)\{@@\}/, R`\$1{Aa}`).replace('@@', R`\square`).replace(/\{\}/g, R`{\square}`);
 
-function updateStatus() {
-  const saved = doc.id && library.find(x => x.id === doc.id);
-  const dirty = saved && (saved.tex !== doc.tex || saved.name !== doc.name || saved.tags !== doc.tags);
-  const lines = doc.tex ? doc.tex.split('\n').length : 0;
-  el.status.innerHTML = `${doc.tex.length} car. · ${lines} lín. · ` + (doc.id ? (dirty ? '<span class="dirty">● cambios sin archivar</span>' : 'archivado ✓') : 'borrador');
-  refreshMeta();
-}
-
-/* =====================================================================
-   Paleta
-   ===================================================================== */
-const miniCache = new Map();
-async function miniSvg(tex, fs, display = false) {
-  const key = tex + '|' + fs + '|' + display;
-  if (miniCache.has(key)) return miniCache.get(key);
-  const { svg, vb } = await texToSvg(tex, display);
-  ['style', 'role', 'focusable', 'aria-hidden'].forEach(a => svg.removeAttribute(a));
-  svg.setAttribute('width', (vb[2] / 1000 * fs).toFixed(2));
-  svg.setAttribute('height', (vb[3] / 1000 * fs).toFixed(2));
-  const html = svg.outerHTML;
-  miniCache.set(key, html);
-  return html;
-}
-const showTex = sn => sn.replace(/\\(text|operatorname)\{@@\}/, R`\$1{Aa}`).replace('@@', R`\square`).replace(/\{\}/g, R`{\square}`);
-
-let tabToken = 0;
-function buildTabs() {
-  el.tabs.innerHTML = '';
-  PALETTE.forEach(t => {
-    const b = document.createElement('button');
-    b.textContent = t.name; b.dataset.id = t.id; b.setAttribute('role', 'tab');
-    b.classList.toggle('on', t.id === cfg.tab);
-    b.onclick = () => { cfg.tab = t.id; saveCfg(); buildTabs(); buildSymbols(); };
-    el.tabs.appendChild(b);
-  });
-}
-async function buildSymbols() {
-  const tab = PALETTE.find(t => t.id === cfg.tab) || PALETTE[0];
-  const token = ++tabToken;
-  el.symbols.innerHTML = '';
-  const buttons = tab.items.map(sn => {
-    const b = document.createElement('button');
-    b.className = 'sym loading'; b.title = sn.replace('@@', '▮'); b.type = 'button';
-    b.setAttribute('aria-label', sn);
-    b.addEventListener('mousedown', e => e.preventDefault());   // no robar el foco del textarea
-    b.onclick = () => insertSnippet(sn);
-    el.symbols.appendChild(b);
-    return [b, sn];
-  });
-  for (const [b, sn] of buttons) {
-    if (token !== tabToken) return;
-    try { b.innerHTML = await miniSvg(showTex(sn), sn.length > 40 ? 12 : 20); b.classList.remove('loading'); }
-    catch { b.textContent = sn.slice(0, 6); b.classList.remove('loading'); }
-  }
-}
-
-function insertSnippet(sn) {
+function insertSnippet(sn, { replace = false } = {}) {
   const ta = el.tex; ta.focus();
+  if (replace) ta.select();
   const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e);
   const idx = sn.indexOf('@@');
   const text = idx >= 0 ? sn.replace('@@', () => sel) : sn;
@@ -379,217 +201,366 @@ function insertSnippet(sn) {
   onInput();
 }
 
-/* =====================================================================
-   Biblioteca
-   ===================================================================== */
-function parseTags(s) { return [...new Set((s || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean))]; }
-
-function archive(asNew) {
-  if (!doc.tex.trim()) return toast('No hay nada que archivar.');
-  const now = Date.now();
-  const name = (doc.name || '').trim() || 'Sin título';
-  const existing = !asNew && doc.id && library.find(x => x.id === doc.id);
-  if (existing) {
-    Object.assign(existing, { name, tags: doc.tags, tex: doc.tex, display: cfg.display, updated: now });
-  } else {
-    const item = { id: uid(), name, tags: doc.tags, tex: doc.tex, display: cfg.display, created: now, updated: now };
-    library.unshift(item); doc.id = item.id;
+let tabToken = 0;
+function buildTabs() {
+  el.tabs.innerHTML = '';
+  PALETTE.forEach(t => el.tabs.append(h('button', { class: t.id === cfg.tab ? 'on' : '', role: 'tab', onclick: () => { cfg.tab = t.id; saveCfg(); buildTabs(); buildSymbols(); } }, t.name)));
+}
+async function buildSymbols() {
+  const tab = PALETTE.find(t => t.id === cfg.tab) || PALETTE[0], token = ++tabToken;
+  el.symbols.innerHTML = '';
+  const jobs = [];
+  tab.groups.forEach(items => {
+    const g = h('div', { class: 'group' });
+    items.forEach(it => {
+      const obj = typeof it === 'string' ? { ins: it } : it;
+      const b = h('button', { class: 'sym' + (obj.t ? ' label' : ' loading'), type: 'button', title: obj.ins.replace('@@', '▮').trim() });
+      b.addEventListener('mousedown', e => e.preventDefault());
+      b.onclick = () => insertSnippet(obj.ins);
+      if (obj.t) b.textContent = obj.t; else jobs.push([b, obj.ins]);
+      g.append(b);
+    });
+    el.symbols.append(g);
+  });
+  for (const [b, sn] of jobs) {
+    if (token !== tabToken) return;
+    try { b.innerHTML = await miniSvg(showTex(sn), sn.length > 38 ? 13 : 21); } catch { b.textContent = sn.slice(0, 8); }
+    b.classList.remove('loading');
   }
-  doc.name = name; el.name.value = name;
-  store(LS.lib, library); persistDraft();
-  renderLibrary(); updateStatus();
-  toast(existing ? 'Plano actualizado' : 'Plano archivado');
 }
 
-function openItem(item) {
-  doc = { id: item.id, name: item.name, tags: item.tags || '', tex: item.tex };
-  cfg.display = item.display !== false; saveCfg();
-  syncUi(); persistDraft(); updatePreview(); renderLibrary();
+function initSelects() {
+  const color = $('#sel-color'), size = $('#sel-size');
+  COLORS.forEach(([n, c]) => color.append(h('option', { value: R`{\color{${c}} @@}` }, '● ' + n)));
+  SIZES.forEach(([n, c]) => size.append(h('option', { value: `{${c} @@}` }, n)));
+  [color, size].forEach(s => { s.addEventListener('mousedown', () => { s._sel = [el.tex.selectionStart, el.tex.selectionEnd]; }); s.onchange = () => { if (s.value) { el.tex.setSelectionRange(...(s._sel || [el.tex.selectionStart, el.tex.selectionEnd])); insertSnippet(s.value); } s.selectedIndex = 0; }; });
+  // los <option> de color llevan su propio color
+  $$('option', color).forEach((o, i) => { if (i) o.style.color = COLORS[i - 1][1]; });
+}
+
+/* ===================== diálogo: matrices y tablas ===================== */
+const dlgTools = $('#dlg-tools');
+const T = {
+  tab: 'matrix',
+  matrix: { rows: 3, cols: 3, type: 'pmatrix', aug: false, data: [] },
+  table: { rows: 3, cols: 3, header: true, border: 'all', text: false, align: ['c', 'c', 'c'], data: [] },
+  system: { n: 3, vars: 'x, y, z', brace: true, data: [] },
+  cases: { mode: 'system', n: 3, data: [] },
+};
+function resize(data, rows, cols) {
+  while (data.length < rows) data.push([]); data.length = rows;
+  data.forEach(r => { while (r.length < cols) r.push(''); r.length = cols; });
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v) || a));
+const num = (label, val, min, max, on) => h('label', {}, label, h('input', { type: 'number', min, max, value: val, oninput: e => { const v = clamp(e.target.value, min, max); on(v); } }));
+function sel(label, opts, val, on) {
+  return h('label', {}, label, h('select', { onchange: e => on(e.target.value) }, opts.map(([v, t]) => h('option', { value: v, selected: v === val }, t))));
+}
+function check(label, val, on) { return h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: val, onchange: e => on(e.target.checked) }), label); }
+
+function gridEditor(data, rows, cols, { heads, wide, onInput }) {
+  const tbl = h('table', { class: 'grid' + (wide ? ' wide' : '') });
+  if (heads) tbl.append(h('tr', {}, heads.map(x => h('th', {}, x))));
+  for (let i = 0; i < rows; i++) {
+    const tr = h('tr');
+    for (let j = 0; j < cols; j++) {
+      const inp = h('input', { type: 'text', value: data[i][j] || '', 'data-r': i, 'data-c': j, autocomplete: 'off', spellcheck: 'false' });
+      inp.oninput = () => { data[i][j] = inp.value; onInput(); };
+      inp.onkeydown = e => {
+        const mv = { ArrowDown: [1, 0], Enter: [1, 0], ArrowUp: [-1, 0] }[e.key];
+        if (mv) { e.preventDefault(); const nx = $(`input[data-r="${i + mv[0]}"][data-c="${j + mv[1]}"]`, tbl); if (nx) { nx.focus(); nx.select(); } }
+      };
+      tr.append(h('td', {}, inp));
+    }
+    tbl.append(tr);
+  }
+  return h('div', { class: 'grid-wrap' }, tbl);
+}
+
+/* --- generadores de LaTeX --- */
+const DELIMS = { pmatrix: ['(', ')'], bmatrix: ['[', ']'], Bmatrix: [R`\{`, R`\}`], vmatrix: ['|', '|'], Vmatrix: [R`\|`, R`\|`], matrix: ['.', '.'] };
+function matrixTex(prev) {
+  const m = T.matrix, cell = v => v.trim() || (prev ? R`\square` : '{}');
+  const body = m.data.map(r => '  ' + r.map(cell).join(' & ')).join(' \\\\\n');
+  if (m.aug && m.cols >= 2) {
+    const [l, r] = DELIMS[m.type];
+    return `\\left${l}\\begin{array}{${'c'.repeat(m.cols - 1)}|c}\n${body}\n\\end{array}\\right${r}`;
+  }
+  return `\\begin{${m.type}}\n${body}\n\\end{${m.type}}`;
+}
+function tableTex(prev) {
+  const t = T.table;
+  const cell = (v, i) => {
+    let s = v.trim() || (prev ? R`\square` : '{}');
+    if (t.text && v.trim()) s = `\\text{${s}}`;
+    if (t.header && i === 0 && v.trim()) s = t.text ? `\\textbf{${v.trim()}}` : `\\mathbf{${s}}`;
+    return s;
+  };
+  const al = t.align.slice(0, t.cols);
+  const spec = t.border === 'all' ? '|' + al.join('|') + '|' : t.border === 'frame' ? '|' + al.join('') + '|' : al.join('');
+  const lines = [];
+  if (t.border === 'all' || t.border === 'frame') lines.push(R`\hline`);
+  t.data.forEach((r, i) => {
+    let after = t.border === 'all' || (t.border === 'frame' && i === t.rows - 1) || ((t.border === 'frame' || t.border === 'header') && t.header && i === 0);
+    lines.push('  ' + r.map(v => cell(v, i)).join(' & ') + (i < t.rows - 1 || after ? ' \\\\' : '') + (after ? ' \\hline' : ''));
+  });
+  return `\\begin{array}{${spec}}\n${lines.join('\n')}\n\\end{array}`;
+}
+function systemTex(prev) {
+  const s = T.system, vars = s.vars.split(',').map(v => v.trim()).filter(Boolean);
+  const lines = s.data.map(r => {
+    let out = '';
+    vars.forEach((v, j) => {
+      let c = (r[j] || '').trim();
+      if (c === '' || c === '0') return;
+      let neg = c.startsWith('-'); if (neg || c.startsWith('+')) c = c.slice(1).trim();
+      const term = c === '1' ? v : (/[+\-]/.test(c) ? `(${c})${v}` : c + v);
+      out += out ? (neg ? ' - ' : ' + ') + term : (neg ? '-' : '') + term;
+    });
+    const rhs = (r[vars.length] || '').trim() || (prev ? R`\square` : '0');
+    return `  ${out || '0'} &= ${rhs}`;
+  });
+  const body = `\\begin{aligned}\n${lines.join(' \\\\\n')}\n\\end{aligned}`;
+  return s.brace ? `\\left\\{${body}\\right.` : body;
+}
+function casesTex(prev) {
+  const c = T.cases, e = v => v.trim() || (prev ? R`\square` : '{}');
+  if (c.mode === 'cases') {
+    return '\\begin{cases}\n' + c.data.map(r => `  ${e(r[0])} & ${r[1].trim() ? `\\text{si } ${r[1].trim()}` : R`\text{en otro caso}`}`).join(' \\\\\n') + '\n\\end{cases}';
+  }
+  const body = `\\begin{aligned}\n${c.data.map(r => '  ' + e(r[0])).join(' \\\\\n')}\n\\end{aligned}`;
+  return c.mode === 'system' ? `\\left\\{${body}\\right.` : body;
+}
+const GEN = { matrix: matrixTex, table: tableTex, system: systemTex, cases: casesTex };
+
+/* --- construcción de cada pestaña --- */
+function buildTools() {
+  const body = $('#tools-body'); body.innerHTML = '';
+  $$('#tools-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === T.tab));
+  const refresh = () => { updateToolsPreview(); };
+  const rebuild = () => { buildTools(); };
+
+  if (T.tab === 'matrix') {
+    const m = T.matrix; resize(m.data, m.rows, m.cols);
+    body.append(
+      h('div', { class: 'row' },
+        num('Filas', m.rows, 1, 12, v => { m.rows = v; rebuild(); }),
+        num('Columnas', m.cols, 1, 12, v => { m.cols = v; rebuild(); }),
+        sel('Delimitadores', [['pmatrix', '( ) paréntesis'], ['bmatrix', '[ ] corchetes'], ['Bmatrix', '{ } llaves'], ['vmatrix', '| | determinante'], ['Vmatrix', '‖ ‖ norma'], ['matrix', 'ninguno']], m.type, v => { m.type = v; refresh(); }),
+        check('Matriz aumentada (barra antes de la última columna)', m.aug, v => { m.aug = v; refresh(); })),
+      h('div', { class: 'fill-row' }, 'Rellenar con:',
+        ...[['Vacío', () => ''], ['Ceros', () => '0'], ['Identidad', (i, j) => i === j ? '1' : '0'], ['Unos', () => '1'], ['a₁₁, a₁₂…', (i, j) => `a_{${m.rows > 9 || m.cols > 9 ? `${i + 1},${j + 1}` : `${i + 1}${j + 1}`}}`], ['1, 2, 3…', (i, j) => String(i * m.cols + j + 1)], ['Diagonal', (i, j) => i === j ? `a_{${i + 1}}` : '0']]
+          .map(([n, f]) => h('button', { type: 'button', onclick: () => { m.data.forEach((r, i) => r.forEach((_, j) => { r[j] = f(i, j); })); rebuild(); } }, n))),
+      gridEditor(m.data, m.rows, m.cols, { onInput: refresh }));
+  }
+
+  if (T.tab === 'table') {
+    const t = T.table; resize(t.data, t.rows, t.cols);
+    while (t.align.length < t.cols) t.align.push('c');
+    const alignRow = h('table', { class: 'grid' }, h('tr', {}, t.align.slice(0, t.cols).map((a, j) => h('td', {}, h('select', { onchange: e => { t.align[j] = e.target.value; refresh(); } }, [['l', 'izq.'], ['c', 'centro'], ['r', 'der.']].map(([v, n]) => h('option', { value: v, selected: v === a }, n)))))));
+    body.append(
+      h('div', { class: 'row' },
+        num('Filas', t.rows, 1, 15, v => { t.rows = v; rebuild(); }),
+        num('Columnas', t.cols, 1, 10, v => { t.cols = v; rebuild(); }),
+        sel('Bordes', [['all', 'Todos'], ['frame', 'Marco y cabecera'], ['header', 'Solo cabecera'], ['none', 'Sin bordes']], t.border, v => { t.border = v; refresh(); }),
+        check('Primera fila es cabecera (negrita)', t.header, v => { t.header = v; refresh(); }),
+        check('Celdas como texto normal', t.text, v => { t.text = v; refresh(); })),
+      h('div', { class: 'fill-row' }, 'Alineación de cada columna:'),
+      h('div', { class: 'grid-wrap' }, alignRow),
+      gridEditor(t.data, t.rows, t.cols, { onInput: refresh }));
+  }
+
+  if (T.tab === 'system') {
+    const s = T.system, vars = s.vars.split(',').map(v => v.trim()).filter(Boolean);
+    resize(s.data, s.n, vars.length + 1);
+    body.append(
+      h('div', { class: 'row' },
+        num('Ecuaciones', s.n, 1, 8, v => { s.n = v; rebuild(); }),
+        h('label', {}, 'Incógnitas (separadas por comas)', h('input', { type: 'text', value: s.vars, onchange: e => { s.vars = e.target.value; rebuild(); } })),
+        check('Con llave', s.brace, v => { s.brace = v; refresh(); })),
+      h('div', { class: 'fill-row' }, 'Escribe los coeficientes de cada incógnita y el término independiente (vacío o 0 = no aparece).'),
+      gridEditor(s.data, s.n, vars.length + 1, { heads: [...vars, '= término'], onInput: refresh }));
+  }
+
+  if (T.tab === 'cases') {
+    const c = T.cases; resize(c.data, c.n, 2);
+    body.append(
+      h('div', { class: 'row' },
+        sel('Tipo', [['system', 'Sistema con llave'], ['aligned', 'Ecuaciones alineadas'], ['cases', 'Función a trozos']], c.mode, v => { c.mode = v; rebuild(); }),
+        num('Líneas', c.n, 1, 10, v => { c.n = v; rebuild(); })),
+      h('div', { class: 'fill-row' }, c.mode === 'cases' ? 'Cada fila: expresión y su condición (p. ej. «x^2» si «x\\ge 0»).' : 'Escribe cada línea. Usa & para alinear (p. ej. x + y &= 3).'),
+      gridEditor(c.data, c.n, c.mode === 'cases' ? 2 : 1, { heads: c.mode === 'cases' ? ['expresión', 'condición'] : null, wide: true, onInput: refresh }));
+  }
+  updateToolsPreview();
+}
+let toolsToken = 0;
+async function updateToolsPreview() {
+  const pv = $('#tools-preview'), token = ++toolsToken;
+  try { const html = await miniSvg(GEN[T.tab](true), 30, true); if (token === toolsToken) pv.innerHTML = html; }
+  catch (e) { if (token === toolsToken) pv.textContent = '⚠ ' + String(e.message || e).slice(0, 120); }
+}
+
+/* ===================== diálogo: ecuaciones ===================== */
+const dlgEqs = $('#dlg-eqs');
+const EQ_CATS = ['Todas', ...new Set(EQUATIONS.map(e => e[0]))];
+let eqCat = 'Todas', eqToken = 0;
+function buildEqTabs() {
+  const box = $('#eq-tabs'); box.innerHTML = '';
+  EQ_CATS.forEach(c => box.append(h('button', { class: c === eqCat ? 'on' : '', onclick: () => { eqCat = c; buildEqTabs(); renderEqs(); } }, c)));
+}
+async function renderEqs() {
+  const q = $('#eq-search').value.trim().toLowerCase(), token = ++eqToken, box = $('#eq-list');
+  const items = EQUATIONS.filter(([c, n, t]) => (eqCat === 'Todas' || c === eqCat) && (!q || (n + ' ' + c + ' ' + t).toLowerCase().includes(q)));
+  box.innerHTML = '';
+  if (!items.length) { box.append(h('div', { class: 'eq-empty' }, 'No hay ecuaciones que coincidan.')); return; }
+  const jobs = items.map(([c, n, t]) => {
+    const prev = h('div', { class: 'prev' });
+    box.append(h('button', { class: 'eqcard', title: t, onclick: () => { dlgEqs.close(); insertSnippet(t, { replace: $('#eq-replace').checked }); } }, prev, h('span', {}, n)));
+    return [prev, t];
+  });
+  for (const [p, t] of jobs) {
+    if (token !== eqToken) return;
+    try { p.innerHTML = await miniSvg(t, 24, false); } catch { p.textContent = '⚠'; }
+  }
+}
+
+/* ===================== mis fórmulas ===================== */
+function saveFormula(asNew) {
+  if (!doc.tex.trim()) return toast('No hay nada que guardar.');
+  const now = Date.now();
+  let name = el.name.value.trim();
+  const ex = !asNew && doc.id && library.find(x => x.id === doc.id);
+  if (!name) name = ex ? ex.name : 'Fórmula ' + (library.length + 1);
+  if (ex) Object.assign(ex, { name, tex: doc.tex, display: cfg.display, updated: now });
+  else { const it = { id: uid(), name, tex: doc.tex, display: cfg.display, created: now, updated: now }; library.unshift(it); doc.id = it.id; }
+  doc.name = name; el.name.value = name;
+  store(LS.lib, library); store(LS.draft, doc); renderLibrary(); toast(ex ? 'Fórmula actualizada' : 'Fórmula guardada');
+}
+function openItem(it) {
+  doc = { id: it.id, name: it.name, tex: it.tex }; cfg.display = it.display !== false;
+  el.tex.value = doc.tex; el.name.value = doc.name; syncUi(); store(LS.draft, doc); saveCfg(); updatePreview(); renderLibrary();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-function removeItem(item) {
-  const i = library.findIndex(x => x.id === item.id);
-  library.splice(i, 1); lastDeleted = { item, i };
-  if (doc.id === item.id) { doc.id = null; persistDraft(); }
-  store(LS.lib, library); renderLibrary(); updateStatus();
-  toast(`«${item.name}» eliminado`, { label: 'Deshacer', fn: () => { library.splice(lastDeleted.i, 0, lastDeleted.item); store(LS.lib, library); renderLibrary(); updateStatus(); hideToast(); } });
+function removeItem(it) {
+  const i = library.findIndex(x => x.id === it.id); library.splice(i, 1); lastDeleted = { it, i };
+  if (doc.id === it.id) { doc.id = null; store(LS.draft, doc); }
+  store(LS.lib, library); renderLibrary(); syncUi();
+  toast(`«${it.name}» eliminada`, { label: 'Deshacer', fn: () => { library.splice(lastDeleted.i, 0, lastDeleted.it); store(LS.lib, library); renderLibrary(); hideToast(); } });
 }
-function duplicateItem(item) {
-  const c = Object.assign({}, item, { id: uid(), name: item.name + ' (copia)', created: Date.now(), updated: Date.now() });
-  library.unshift(c); store(LS.lib, library); renderLibrary(); toast('Plano duplicado');
-}
-async function quickPng(item) {
+async function quickPng(it) {
   try {
-    const r = await texToSvg(item.tex, item.display !== false);
-    const saved = cur; cur = r;
-    const s = effectiveScale(); const out = buildSvg(s); cur = saved;
-    download(await svgToPngBlob(out.str, out.w, out.h), `${item.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}@${s}x.png`);
-    toast('PNG descargado');
+    const saved = cur; cur = await texToSvg(it.tex, it.display !== false);
+    const s = effectiveScale(), o = buildSvg(s); cur = saved;
+    download(await svgToPngBlob(o.str, o.w, o.h), `${fileBase(it.name)}.png`); toast('PNG descargado');
   } catch (e) { toast('No se pudo exportar: ' + (e.message || e)); }
 }
-
 function renderLibrary() {
   el.count.textContent = library.length;
+  $('#btn-save-new').hidden = !doc.id;
+  $('#btn-save').textContent = doc.id ? 'Actualizar' : 'Guardar';
   const q = el.search.value.trim().toLowerCase();
-  const allTags = [...new Set(library.flatMap(x => parseTags(x.tags)))].sort();
-  if (activeTag && !allTags.includes(activeTag)) activeTag = '';
-  el.chips.innerHTML = '';
-  allTags.forEach(t => {
-    const b = document.createElement('button'); b.textContent = '#' + t; b.classList.toggle('on', t === activeTag);
-    b.onclick = () => { activeTag = activeTag === t ? '' : t; renderLibrary(); };
-    el.chips.appendChild(b);
-  });
-  const items = library.filter(x => (!q || (x.name + ' ' + x.tex + ' ' + (x.tags || '')).toLowerCase().includes(q)) && (!activeTag || parseTags(x.tags).includes(activeTag)));
+  const items = library.filter(x => !q || (x.name + ' ' + x.tex).toLowerCase().includes(q));
   el.cards.innerHTML = '';
-  if (!items.length) {
-    const d = document.createElement('div'); d.className = 'lib-empty';
-    d.innerHTML = library.length ? 'Nada coincide con la búsqueda.' : 'Aún no hay planos archivados.<br>Escribe una fórmula y pulsa <b>Archivar</b> (Ctrl/⌘+S).';
-    el.cards.appendChild(d); return;
-  }
-  items.forEach(item => {
-    const n = library.length - library.findIndex(x => x.id === item.id);
-    const c = document.createElement('div'); c.className = 'card' + (item.id === doc.id ? ' active' : '');
-    c.innerHTML = `<div class="thumb" title="Abrir"></div>
-      <div class="meta"><b></b><small>#${String(n).padStart(3, '0')}</small></div>
-      <div class="tg"></div>
-      <div class="acts"><button data-a="open">Abrir</button><button data-a="png">PNG</button><button data-a="copy">LaTeX</button><button data-a="dup">Duplicar</button><button data-a="del" class="del">Eliminar</button></div>`;
-    $('b', c).textContent = item.name;
-    $('.tg', c).textContent = parseTags(item.tags).map(t => '#' + t).join(' ');
-    $('.thumb', c).onclick = () => openItem(item);
-    c.addEventListener('click', e => {
-      const a = e.target.dataset && e.target.dataset.a; if (!a) return;
-      if (a === 'open') openItem(item);
-      if (a === 'png') quickPng(item);
-      if (a === 'copy') copyText(item.tex, 'LaTeX copiado');
-      if (a === 'dup') duplicateItem(item);
-      if (a === 'del') removeItem(item);
-    });
-    el.cards.appendChild(c);
-    miniSvg(item.tex, 26, false).then(h => { $('.thumb', c).innerHTML = h; }).catch(() => { $('.thumb', c).textContent = '⚠ error de sintaxis'; });
+  if (!items.length) { el.cards.append(h('div', { class: 'lib-empty' }, library.length ? 'Nada coincide con la búsqueda.' : 'Todavía no has guardado ninguna fórmula.')); return; }
+  items.forEach(it => {
+    const thumb = h('div', { class: 'thumb', title: 'Abrir', onclick: () => openItem(it) });
+    el.cards.append(h('div', { class: 'fcard' + (it.id === doc.id ? ' active' : '') }, thumb, h('div', { class: 'name' }, it.name),
+      h('div', { class: 'acts' },
+        h('button', { onclick: () => openItem(it) }, 'Abrir'),
+        h('button', { onclick: () => quickPng(it) }, 'PNG'),
+        h('button', { onclick: () => copyText(it.tex, 'LaTeX copiado') }, 'LaTeX'),
+        h('button', { class: 'del', onclick: () => removeItem(it) }, 'Borrar'))));
+    miniSvg(it.tex, 26, false).then(s => { thumb.innerHTML = s; }).catch(() => { thumb.textContent = '⚠ error'; });
   });
 }
-
 function exportLibrary() {
-  const data = { app: 'planotex', version: 1, exported: new Date().toISOString(), formulas: library };
-  download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `planotex-copia-${new Date().toISOString().slice(0, 10)}.json`);
+  download(new Blob([JSON.stringify({ app: 'latex-equation-editor', version: 1, formulas: library }, null, 2)], { type: 'application/json' }), `mis-formulas-${new Date().toISOString().slice(0, 10)}.json`);
 }
 function importLibrary(file) {
   const fr = new FileReader();
   fr.onload = () => {
     try {
-      const data = JSON.parse(fr.result);
-      const arr = Array.isArray(data) ? data : data.formulas;
-      if (!Array.isArray(arr)) throw new Error('formato');
-      let added = 0, updated = 0;
+      const d = JSON.parse(fr.result), arr = Array.isArray(d) ? d : d.formulas; if (!Array.isArray(arr)) throw 0;
+      let add = 0;
       arr.forEach(f => {
         if (!f || typeof f.tex !== 'string') return;
-        const item = { id: f.id || uid(), name: String(f.name || 'Sin título'), tags: f.tags || '', tex: f.tex, display: f.display !== false, created: f.created || Date.now(), updated: f.updated || Date.now() };
-        const ex = library.find(x => x.id === item.id);
-        if (ex) { if (item.updated > ex.updated) { Object.assign(ex, item); updated++; } }
-        else { library.push(item); added++; }
+        const it = { id: f.id || uid(), name: String(f.name || 'Sin título'), tex: f.tex, display: f.display !== false, created: f.created || Date.now(), updated: f.updated || Date.now() };
+        const ex = library.find(x => x.id === it.id);
+        if (ex) { if (it.updated > ex.updated) Object.assign(ex, it); } else { library.push(it); add++; }
       });
-      library.sort((a, b) => b.created - a.created);
-      store(LS.lib, library); renderLibrary(); updateStatus();
-      toast(`Importado: ${added} nuevos, ${updated} actualizados`);
-    } catch { toast('El archivo no es una copia válida de PlanoTeX.'); }
+      library.sort((a, b) => b.created - a.created); store(LS.lib, library); renderLibrary(); toast(`Importadas ${add} fórmulas nuevas`);
+    } catch { toast('El archivo no es una copia válida.'); }
   };
   fr.readAsText(file);
 }
 
-/* =====================================================================
-   UI: ajustes, toasts, eventos
-   ===================================================================== */
+/* ===================== UI ===================== */
 function saveCfg() { store(LS.cfg, cfg); }
 let toastTimer;
 function toast(msg, action) {
   el.toast.hidden = false; el.toast.textContent = msg;
-  if (action) { const b = document.createElement('button'); b.textContent = action.label; b.onclick = action.fn; el.toast.appendChild(b); }
-  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, action ? 6500 : 2800);
+  if (action) el.toast.append(h('button', { onclick: action.fn }, action.label));
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, action ? 6500 : 2600);
 }
 function hideToast() { el.toast.hidden = true; }
 
-function setSeg(sel, val) { $$(sel + ' button').forEach(b => b.classList.toggle('on', b.dataset.val === String(val))); }
 function syncUi() {
-  document.documentElement.dataset.theme = cfg.theme;
-  $('#theme-label').textContent = cfg.theme === 'blueprint' ? 'plano azul' : 'papel de delineante';
-  el.tex.value = doc.tex; el.name.value = doc.name; el.tags.value = doc.tags;
-  el.fs.value = cfg.fs; el.fsOut.textContent = cfg.fs + ' px';
-  el.pad.value = cfg.pad; el.padOut.textContent = cfg.pad + ' px';
-  setSeg('#seg-mode', cfg.display ? 'display' : 'inline');
-  setSeg('#seg-scale', cfg.scale);
-  setSeg('#seg-bg', cfg.bg);
-  setSeg('#seg-preview', cfg.preview);
-  $$('#ink-sw button').forEach(b => b.classList.toggle('on', b.dataset.c.toLowerCase() === cfg.ink.toLowerCase()));
-  el.inkCustom.value = cfg.ink; el.bgCustom.value = cfg.bgCustom; el.bgCustom.hidden = cfg.bg !== 'custom';
-  updateStatus();
+  $$('#seg-mode button').forEach(b => b.classList.toggle('on', b.dataset.val === (cfg.display ? 'display' : 'inline')));
+  $('#o-size').value = cfg.size; $('#o-scale').value = cfg.scale; $('#o-ink').value = cfg.ink; $('#o-bg').value = cfg.bg;
+  $('#o-bgc').value = cfg.bgc; $('#o-bgc').hidden = cfg.bg !== 'custom';
+  renderLibrary();
 }
-function changed() { saveCfg(); syncUi(); if (cur) paintPreview(); }
 
 function bind() {
   el.tex.addEventListener('input', onInput);
-  el.name.addEventListener('input', () => { doc.name = el.name.value; persistDraft(); updateStatus(); });
-  el.tags.addEventListener('input', () => { doc.tags = el.tags.value; persistDraft(); updateStatus(); });
-  el.search.addEventListener('input', renderLibrary);
-
-  // Tab → siguiente hueco {}
   el.tex.addEventListener('keydown', e => {
-    if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-      const i = el.tex.value.indexOf('{}', el.tex.selectionEnd);
-      if (i >= 0) { e.preventDefault(); el.tex.setSelectionRange(i + 1, i + 1); }
-    }
+    if (e.key === 'Tab' && !e.shiftKey) { const i = el.tex.value.indexOf('{}', el.tex.selectionEnd); if (i >= 0) { e.preventDefault(); el.tex.setSelectionRange(i + 1, i + 1); } }
   });
   document.addEventListener('keydown', e => {
-    const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); archive(e.shiftKey); }
-    if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); exportPng(); }
+    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (mod && k === 's') { e.preventDefault(); saveFormula(e.shiftKey); }
+    if (mod && k === 'e') { e.preventDefault(); exportPng(); }
   });
+  el.name.addEventListener('keydown', e => { if (e.key === 'Enter') saveFormula(false); });
+  el.search.addEventListener('input', renderLibrary);
 
-  $('#btn-save').onclick = () => archive(false);
-  $('#btn-save-new').onclick = () => archive(true);
-  $('#btn-clear').onclick = () => { doc = { id: null, name: '', tags: '', tex: '' }; syncUi(); persistDraft(); updatePreview(); renderLibrary(); el.tex.focus(); };
-  $('#btn-png').onclick = exportPng;
-  $('#btn-svg').onclick = exportSvg;
-  $('#btn-copy-img').onclick = copyImage;
-  $('#btn-copy-tex').onclick = () => copyText(doc.tex, 'LaTeX copiado');
-  $('#btn-copy-link').onclick = () => copyText(shareLink(), 'Enlace copiado: contiene la fórmula');
-  $('#btn-export-all').onclick = exportLibrary;
-  $('#btn-import').onclick = () => $('#file-import').click();
-  $('#file-import').onchange = e => { if (e.target.files[0]) importLibrary(e.target.files[0]); e.target.value = ''; };
-  $('#btn-help').onclick = () => $('#help').showModal();
-  $('#btn-theme').onclick = () => { cfg.theme = cfg.theme === 'blueprint' ? 'paper' : 'blueprint'; changed(); };
+  $('#btn-undo').onmousedown = e => e.preventDefault();
+  $('#btn-redo').onmousedown = e => e.preventDefault();
+  $('#btn-undo').onclick = () => { el.tex.focus(); document.execCommand('undo'); onInput(); };
+  $('#btn-redo').onclick = () => { el.tex.focus(); document.execCommand('redo'); onInput(); };
+  $('#btn-clear').onclick = () => { doc = { id: null, name: '', tex: '' }; el.tex.value = ''; el.name.value = ''; store(LS.draft, doc); updatePreview(); renderLibrary(); el.tex.focus(); };
+  $('#btn-nobreaks').onclick = () => { el.tex.value = el.tex.value.replace(/\s*\n\s*/g, ' '); onInput(); };
 
   $('#seg-mode').onclick = e => { const v = e.target.dataset.val; if (!v) return; cfg.display = v === 'display'; saveCfg(); syncUi(); updatePreview(); };
-  $('#seg-scale').onclick = e => { const v = e.target.dataset.val; if (!v) return; cfg.scale = +v; changed(); };
-  $('#seg-bg').onclick = e => { const v = e.target.dataset.val; if (!v) return; cfg.bg = v; changed(); };
-  $('#seg-preview').onclick = e => { const v = e.target.dataset.val; if (!v) return; cfg.preview = v; changed(); };
-  el.fs.oninput = () => { cfg.fs = +el.fs.value; el.fsOut.textContent = cfg.fs + ' px'; saveCfg(); if (cur) paintPreview(); };
-  el.pad.oninput = () => { cfg.pad = +el.pad.value; el.padOut.textContent = cfg.pad + ' px'; saveCfg(); if (cur) paintPreview(); };
-  $('#ink-sw').onclick = e => { const c = e.target.dataset && e.target.dataset.c; if (c) { cfg.ink = c; changed(); } };
-  el.inkCustom.oninput = () => { cfg.ink = el.inkCustom.value; changed(); };
-  el.bgCustom.oninput = () => { cfg.bgCustom = el.bgCustom.value; saveCfg(); if (cur) paintPreview(); };
+  $('#o-size').onchange = e => { cfg.size = +e.target.value; saveCfg(); };
+  $('#o-scale').onchange = e => { cfg.scale = +e.target.value; saveCfg(); };
+  $('#o-ink').oninput = e => { cfg.ink = e.target.value; saveCfg(); paintBg(); };
+  $('#o-bg').onchange = e => { cfg.bg = e.target.value; saveCfg(); syncUi(); paintBg(); };
+  $('#o-bgc').oninput = e => { cfg.bgc = e.target.value; saveCfg(); paintBg(); };
 
-  EXAMPLES.forEach(([n, t], i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; el.examples.appendChild(o); });
-  el.examples.onchange = () => {
-    const i = el.examples.value; if (i === '') return;
-    doc = { id: null, name: EXAMPLES[i][0], tags: 'ejemplo', tex: EXAMPLES[i][1] };
-    el.examples.value = ''; syncUi(); persistDraft(); updatePreview(); renderLibrary();
-  };
+  $('#btn-png').onclick = exportPng; $('#btn-svg').onclick = exportSvg; $('#btn-copy-img').onclick = copyImage;
+  $('#btn-copy-tex').onclick = () => copyText(doc.tex, 'LaTeX copiado');
+  $('#btn-copy-link').onclick = () => copyText(shareLink(), 'Enlace copiado: contiene la ecuación');
+  $('#btn-save').onclick = () => saveFormula(false); $('#btn-save-new').onclick = () => saveFormula(true);
+  $('#btn-export-all').onclick = exportLibrary; $('#btn-import').onclick = () => $('#file-import').click();
+  $('#file-import').onchange = e => { if (e.target.files[0]) importLibrary(e.target.files[0]); e.target.value = ''; };
 
-  window.addEventListener('hashchange', applyHash);
-  window.addEventListener('storage', e => { if (e.key === LS.lib) { library = load(LS.lib, []); renderLibrary(); updateStatus(); } });
+  // diálogos
+  $$('[data-close]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); b.closest('dialog').close(); }));
+  [dlgTools, dlgEqs].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+  $('#btn-tools').onclick = () => { dlgTools.showModal(); buildTools(); };
+  $('#tools-tabs').onclick = e => { const t = e.target.dataset.t; if (t) { T.tab = t; buildTools(); } };
+  $('#tools-insert').onclick = () => { dlgTools.close(); insertSnippet(GEN[T.tab](false)); };
+  $('#btn-eqs').onclick = () => { dlgEqs.showModal(); buildEqTabs(); renderEqs(); $('#eq-search').focus(); };
+  $('#eq-search').oninput = renderEqs;
+
+  window.addEventListener('hashchange', () => { const hh = readHash(); if (hh) { doc = { id: null, name: '', tex: hh.tex }; cfg.display = !hh.inline; el.tex.value = doc.tex; syncUi(); updatePreview(); } });
 }
 
-function applyHash() {
-  const h = readHash(); if (!h) return;
-  doc = { id: null, name: h.name, tags: '', tex: h.tex };
-  cfg.display = !h.inline; syncUi(); persistDraft(); updatePreview();
-}
-
-/* =====================================================================
-   Arranque
-   ===================================================================== */
-bind();
+/* ===================== arranque ===================== */
 const fromHash = readHash();
-if (fromHash) { doc = { id: null, name: fromHash.name, tags: '', tex: fromHash.tex }; cfg.display = !fromHash.inline; }
-buildTabs(); buildSymbols(); renderLibrary(); syncUi(); updatePreview();
+if (fromHash) { doc = { id: null, name: '', tex: fromHash.tex }; cfg.display = !fromHash.inline; }
+el.tex.value = doc.tex; el.name.value = doc.name || '';
+initSelects(); bind(); buildTabs(); buildSymbols(); syncUi(); updatePreview();
+window.__lee = { PALETTE, EQUATIONS, texToSvg, GEN, T };   // para pruebas
 })();
