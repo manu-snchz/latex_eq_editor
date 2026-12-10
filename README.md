@@ -38,7 +38,7 @@ y usarlo desde cualquier dispositivo.
 | **Exportación nítida** | PNG a calidad normal (×2), alta (×4) o máxima (×8), SVG vectorial, copiar imagen, copiar LaTeX y copiar enlace. Fondo transparente, blanco o de otro color. |
 | **Mis fórmulas** | Guarda tus ecuaciones en el navegador, con búsqueda y copia de seguridad `.json`. |
 | **Modo claro y oscuro** | Sigue el tema de tu sistema. |
-| **Diseño** | Interfaz en azul tinta con la tipografía Archivo Black, cabecera con degradado y tarjetas con relieve. |
+| **Diseño** | Tipografía Lora, papel cálido con tinta azul y detalles en siena; el resultado se muestra sobre papel cuadriculado, como en un cuaderno. |
 
 <table>
   <tr>
@@ -86,8 +86,8 @@ python3 -m http.server 8000
 
 MathJax va incluido en [`vendor/mathjax`](vendor/mathjax), así que la página no depende de ninguna CDN y funciona sin conexión.
 
-> **Nota sobre la caché:** `index.html` carga `style.css`, `data.js` y `app.js` con un parámetro de versión (`?v=7`).
-> Si modificas alguno de ellos, súbelo (`?v=8`, `?v=9`…) para que los navegadores descarguen la versión nueva.
+> **Nota sobre la caché:** `index.html` carga `style.css`, `data.js` y `app.js` con un parámetro de versión (`?v=8`).
+> Si modificas alguno de ellos, súbelo (`?v=9`, `?v=10`…) para que los navegadores descarguen la versión nueva.
 
 ## Estructura del proyecto
 
@@ -96,7 +96,7 @@ MathJax va incluido en [`vendor/mathjax`](vendor/mathjax), así que la página n
 ├── style.css         Estilos (claro y oscuro)
 ├── data.js           Botones de cada categoría y biblioteca de ecuaciones
 ├── app.js            Editor, vista previa, matrices/tablas, exportación y biblioteca
-├── fonts/            Archivo Black (woff2) y su licencia OFL
+├── fonts/            Lora (woff2, redonda y cursiva) y su licencia OFL
 ├── vendor/mathjax/   MathJax 3.2.2 (tex-svg y extensiones)
 └── docs/             Capturas del README
 ```
@@ -126,7 +126,7 @@ las creas; para pasarlas a otro dispositivo usa *Exportar copia* e *Importar*.
 
 ## Créditos
 
-Tipografía [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack) de Omnibus-Type, bajo licencia SIL Open Font License 1.1 (ver [`fonts/OFL.txt`](fonts/OFL.txt)).
+Tipografía [Lora](https://github.com/cyrealtype/Lora-Cyrillic) de Cyreal, bajo licencia SIL Open Font License 1.1 (ver [`fonts/OFL.txt`](fonts/OFL.txt)).
 
 Renderizado con [MathJax](https://github.com/mathjax/MathJax) 3.2.2, distribuido bajo licencia Apache 2.0
 (ver [`vendor/mathjax/LICENSE`](vendor/mathjax/LICENSE)).

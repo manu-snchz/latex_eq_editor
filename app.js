@@ -191,7 +191,7 @@ async function updatePreview() {
 }
 function paintBg() {
   const bg = bgColor();
-  el.preview.style.background = bg === 'transparent' ? (isLight(cfg.ink) ? '#3a4254' : '#fff') : bg;
+  el.preview.style.backgroundColor = bg === 'transparent' ? (isLight(cfg.ink) ? '#3a4254' : '#fff') : bg;
   el.preview.style.color = cfg.ink;
 }
 function paintPreview() {

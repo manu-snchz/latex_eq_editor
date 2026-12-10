@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Latex equation editor</title>
 <meta name="description" content="Editor de ecuaciones LaTeX con botones para todas las funciones, editor de matrices y tablas, biblioteca de ecuaciones y exportación a PNG/SVG sin pixelar.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84d'/%3E%3Cpath d='M9 8h14M9 24h14M9 8l8 8-8 8' fill='none' stroke='%230a1030' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#16299a">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/ArchivoBlack-Regular.woff2">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d2230'/%3E%3Cpath d='M9 8h14M9 24h14M9 8l8 8-8 8' fill='none' stroke='%23f5f3ee' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f5f3ee">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/Lora-normal.woff2">
+<link rel="stylesheet" href="style.css?v=8">
 <script>
   window.MathJax = {
     tex: { packages: {'[-]': ['noundefined']}, formatError: function (jax, err) { throw err; } },
@@ -24,8 +24,8 @@
 
 <header class="top">
   <div class="top-row">
-    <h1><span class="logo">∑</span> Latex <em>equation</em> editor</h1>
-    <p>Construye la ecuación con botones · expórtala sin pixelar</p>
+    <h1><span class="logo"><svg class="ico" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M18 5H6l7 7-7 7h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Latex <em>equation</em> editor</h1>
+    <p><span>Construye la ecuación con botones,</span> <span>expórtala sin pixelar.</span></p>
   </div>
 </header>
 
@@ -34,16 +34,16 @@
   <!-- ===== BARRA DE BOTONES ===== -->
   <section class="card ribbon">
     <div class="ribbon-top">
-      <button class="btn tool" id="btn-tools"><b>▦</b> Matrices y tablas</button>
-      <button class="btn tool" id="btn-eqs"><b>ƒ</b> Ecuaciones</button>
+      <button class="btn tool" id="btn-tools"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Matrices y tablas</button>
+      <button class="btn tool" id="btn-eqs"><i class="f">f</i>(x) Ecuaciones</button>
       <span class="sep"></span>
       <select id="sel-color" class="btn" title="Color del texto seleccionado"><option value="">Color</option></select>
       <select id="sel-size" class="btn" title="Tamaño del texto seleccionado"><option value="">Tamaño</option></select>
       <span class="sep"></span>
       <label class="lang" title="Idioma con el que se escriben lím, sen, tg, máx… en la ecuación y en la imagen exportada">Idioma <select id="sel-lang" class="btn"></select></label>
       <span class="sep"></span>
-      <button class="btn icon" id="btn-undo" title="Deshacer">↶</button>
-      <button class="btn icon" id="btn-redo" title="Rehacer">↷</button>
+      <button class="btn icon" id="btn-undo" title="Deshacer" aria-label="Deshacer"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="btn icon" id="btn-redo" title="Rehacer" aria-label="Rehacer"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="symbols" id="symbols"></div>
@@ -86,8 +86,8 @@
           <input type="color" id="o-bgc" value="#fff7d6" hidden>
         </div>
         <div class="buttons">
-          <button class="btn primary" id="btn-png">⬇ Descargar PNG</button>
-          <button class="btn" id="btn-svg">⬇ SVG</button>
+          <button class="btn primary" id="btn-png"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Descargar PNG</button>
+          <button class="btn" id="btn-svg"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> SVG</button>
           <button class="btn" id="btn-copy-img">Copiar imagen</button>
           <button class="btn" id="btn-copy-tex">Copiar LaTeX</button>
           <button class="btn" id="btn-copy-link">Copiar enlace</button>
@@ -120,7 +120,7 @@
 
 <!-- ===== DIÁLOGO: MATRICES Y TABLAS ===== -->
 <dialog id="dlg-tools" class="dlg">
-  <div class="dlg-head"><h3>Matrices y tablas</h3><button class="x" data-close aria-label="Cerrar">✕</button></div>
+  <div class="dlg-head"><h3>Matrices y tablas</h3><button class="x" data-close aria-label="Cerrar"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div class="tabs" id="tools-tabs">
     <button data-t="matrix" class="on">Matriz</button>
     <button data-t="table">Tabla</button>
@@ -134,7 +134,7 @@
 
 <!-- ===== DIÁLOGO: ECUACIONES ===== -->
 <dialog id="dlg-eqs" class="dlg wide">
-  <div class="dlg-head"><h3>Biblioteca de ecuaciones</h3><button class="x" data-close aria-label="Cerrar">✕</button></div>
+  <div class="dlg-head"><h3>Biblioteca de ecuaciones</h3><button class="x" data-close aria-label="Cerrar"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div class="eq-tools">
     <input id="eq-search" class="field" type="search" placeholder="Buscar: Euler, Fourier, Maxwell…" autocomplete="off">
     <label class="check"><input type="checkbox" id="eq-replace"> Reemplazar lo que hay escrito</label>
@@ -144,7 +144,7 @@
 </dialog>
 
 <div id="toast" class="toast" hidden></div>
-<script src="data.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="data.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
