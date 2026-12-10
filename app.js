@@ -621,5 +621,5 @@ const fromHash = readHash();
 if (fromHash) { doc = { id: null, name: '', tex: fromHash.tex }; cfg.display = !fromHash.inline; }
 el.tex.value = doc.tex; el.name.value = doc.name || '';
 initSelects(); initLang(); bind(); buildTabs(); buildSymbols(); syncUi(); updatePreview();
-window.__lee = { PALETTE, EQUATIONS, texToSvg, GEN, T, cfg, localize };   // para pruebas
+window.__lee = { PALETTE, EQUATIONS, texToSvg, GEN, T, cfg, localize, getCur: () => cur, bgColor, isLight, download, fileBase, toast };   // para anim.js y pruebas
 })();

@@ -36,6 +36,7 @@ y usarlo desde cualquier dispositivo.
 | **Escritura cómoda** | Al escribir `{`, `(` o `[` se añade solo el cierre; escribir el cierre lo salta, `Retroceso` borra el par vacío y, con texto seleccionado, lo envuelve. Se puede desactivar con la casilla del editor. |
 | **Color y tamaño** | Aplícalos al texto seleccionado desde la barra. |
 | **Exportación nítida** | PNG a calidad normal (×2), alta (×4) o máxima (×8), SVG vectorial, copiar imagen, copiar LaTeX y copiar enlace. Fondo transparente, blanco o de otro color. |
+| **Animación a vídeo** | El botón *Animar* escribe la ecuación trazo a trazo, al estilo de Manim (contorno y después relleno), o la hace aparecer. Se exporta a MP4 o WebM según el navegador, a 720p o 1080p y 30 o 60 fps, sin instalar nada. |
 | **Mis fórmulas** | Guarda tus ecuaciones en el navegador, con búsqueda y copia de seguridad `.json`. |
 | **Modo claro y oscuro** | Sigue el tema de tu sistema. |
 | **Diseño** | Tipografía Lora, papel cálido con tinta azul y detalles en siena; el resultado se muestra sobre papel cuadriculado, como en un cuaderno. |
@@ -86,8 +87,8 @@ python3 -m http.server 8000
 
 MathJax va incluido en [`vendor/mathjax`](vendor/mathjax), así que la página no depende de ninguna CDN y funciona sin conexión.
 
-> **Nota sobre la caché:** `index.html` carga `style.css`, `data.js` y `app.js` con un parámetro de versión (`?v=8`).
-> Si modificas alguno de ellos, súbelo (`?v=9`, `?v=10`…) para que los navegadores descarguen la versión nueva.
+> **Nota sobre la caché:** `index.html` carga `style.css`, `data.js` y `app.js` con un parámetro de versión (`?v=9`).
+> Si modificas alguno de ellos, súbelo (`?v=10`, `?v=11`…) para que los navegadores descarguen la versión nueva.
 
 ## Estructura del proyecto
 
@@ -96,6 +97,7 @@ MathJax va incluido en [`vendor/mathjax`](vendor/mathjax), así que la página n
 ├── style.css         Estilos (claro y oscuro)
 ├── data.js           Botones de cada categoría y biblioteca de ecuaciones
 ├── app.js            Editor, vista previa, matrices/tablas, exportación y biblioteca
+├── anim.js           Animación de la ecuación y grabación de vídeo
 ├── fonts/            Lora (woff2, redonda y cursiva) y su licencia OFL
 ├── vendor/mathjax/   MathJax 3.2.2 (tex-svg y extensiones)
 └── docs/             Capturas del README

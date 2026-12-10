@@ -187,3 +187,12 @@ label.lang { display: inline-flex; align-items: center; gap: 8px; font-size: .88
 label.lang select { font-style: normal; }
 label.check-auto { display: inline-flex; align-items: center; gap: 7px; font-size: .88rem; font-style: italic; color: var(--muted); margin-right: auto; cursor: pointer; }
 input[type=checkbox] { accent-color: var(--accent); }
+
+/* ---------- animación ---------- */
+.btn.anim .ico { color: var(--warm); }
+.anim-body { display: grid; gap: 16px; }
+#anim-canvas { width: 100%; aspect-ratio: 16 / 9; height: auto; display: block; border-radius: 8px; border: 1px solid var(--rule2); background: #0f1117; }
+.anim-opts { margin: 0; }
+.anim-opts select { width: auto !important; }
+.anim-foot { align-items: center; }
+.anim-status { margin-right: auto; color: var(--muted); font-style: italic; font-size: .9rem; }
