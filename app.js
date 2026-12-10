@@ -211,11 +211,16 @@ const showTex = sn => sn.replace(/\\(text|operatorname|mathrm|textbf|textit)\{@@
 function insertSnippet(sn, { replace = false } = {}) {
   const ta = el.tex; ta.focus();
   if (replace) ta.select();
-  const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e);
-  const idx = sn.indexOf('@@');
-  const text = idx >= 0 ? sn.replace('@@', () => sel) : sn;
-  const caret = idx >= 0 ? s + idx + sel.length : s + text.length;
+  const s = ta.selectionStart, e = ta.selectionEnd, sel = replace ? '' : ta.value.slice(s, e);
+  // con texto seleccionado: va a @@; si el botón no tiene @@, al primer hueco {}; y si tampoco, se conserva detrás del botón
+  let idx = sn.indexOf('@@'), text, caret;
+  if (idx >= 0) { text = sn.replace('@@', () => sel); caret = s + idx + sel.length; }
+  else if (sel && (idx = sn.indexOf('{}')) >= 0) { text = sn.slice(0, idx + 1) + sel + sn.slice(idx + 1); caret = s + idx + 1 + sel.length; }
+  else if (sel) { text = sn + (/[A-Za-z]$/.test(sn) ? ' ' : '') + sel; caret = s + text.length; }
+  else { text = sn; caret = s + text.length; }
+  autoBusy = true;
   if (!document.execCommand('insertText', false, text)) ta.setRangeText(text, s, e, 'end');
+  autoBusy = false;
   ta.setSelectionRange(caret, caret);
   onInput();
 }
@@ -539,21 +544,27 @@ function syncUi() {
 
 /* Cierre automático: al escribir { ( [ se añade } ) ] y el cursor queda dentro.
    Si hay texto seleccionado, lo envuelve. Escribir el cierre sobre uno ya puesto lo salta,
-   y Retroceso entre un par vacío borra los dos. No actúa tras una barra invertida (\\{ \\}). */
+   y Retroceso entre un par vacío borra los dos. No actúa tras una barra invertida (\{ \}).
+   Se usa beforeinput (no keydown) para que funcione con cualquier teclado: en un Mac español
+   las llaves y corchetes se escriben con Option y keydown las trataría como atajos. */
 const PAIRS = { '{': '}', '(': ')', '[': ']' }, CLOSERS = new Set(Object.values(PAIRS));
+let autoBusy = false;
 function autoClose(e) {
-  if (!cfg.autoclose || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if (!cfg.autoclose || autoBusy || e.isComposing) return;
   const ta = el.tex, s = ta.selectionStart, end = ta.selectionEnd, v = ta.value, esc = v[s - 1] === '\\';
-  const put = t => { if (!document.execCommand('insertText', false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end'); };
-  if (PAIRS[e.key] && !esc) {
-    e.preventDefault();
-    const sel = v.slice(s, end);
-    put(e.key + sel + PAIRS[e.key]);
-    const c = s + 1 + sel.length; ta.setSelectionRange(c, c); onInput();
-  } else if (CLOSERS.has(e.key) && s === end && v[s] === e.key && !esc) {
-    e.preventDefault(); ta.setSelectionRange(s + 1, s + 1);
-  } else if (e.key === 'Backspace' && s === end && s > 0 && PAIRS[v[s - 1]] === v[s] && v[s - 2] !== '\\') {
-    e.preventDefault(); ta.setSelectionRange(s - 1, s + 1); put(''); onInput();
+  const put = t => { autoBusy = true; if (!document.execCommand('insertText', false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end'); autoBusy = false; };
+  if (e.inputType === 'insertText' && e.data && e.data.length === 1) {
+    const k = e.data;
+    if (PAIRS[k] && !esc) {
+      e.preventDefault();
+      const sel = v.slice(s, end);
+      put(k + sel + PAIRS[k]);
+      const c = s + 1 + sel.length; ta.setSelectionRange(c, c); onInput();
+    } else if (CLOSERS.has(k) && s === end && v[s] === k && !esc) {
+      e.preventDefault(); ta.setSelectionRange(s + 1, s + 1);
+    }
+  } else if (e.inputType === 'deleteContentBackward' && s === end && s > 0 && PAIRS[v[s - 1]] === v[s] && v[s - 2] !== '\\') {
+    e.preventDefault(); ta.setSelectionRange(s - 1, s + 1); put(''); ta.setSelectionRange(s - 1, s - 1); onInput();
   }
 }
 
@@ -562,7 +573,7 @@ function bind() {
   el.tex.addEventListener('keydown', e => {
     if (e.key === 'Tab' && !e.shiftKey) { const i = el.tex.value.indexOf('{}', el.tex.selectionEnd); if (i >= 0) { e.preventDefault(); el.tex.setSelectionRange(i + 1, i + 1); } }
   });
-  el.tex.addEventListener('keydown', autoClose);
+  el.tex.addEventListener('beforeinput', autoClose);
   document.addEventListener('keydown', e => {
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 's') { e.preventDefault(); saveFormula(e.shiftKey); }

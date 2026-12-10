@@ -48,7 +48,7 @@ y usarlo desde cualquier dispositivo.
 
 ## Cómo se usa
 
-1. **Pulsa los botones** de la barra para insertar símbolos y estructuras. Si seleccionas texto antes, el botón lo envuelve. `Tab` salta al siguiente hueco `{}`.
+1. **Pulsa los botones** de la barra para insertar símbolos y estructuras. Si seleccionas texto antes, el botón lo mete dentro (en `\frac` va al numerador, en `\sqrt` bajo la raíz…). `Tab` salta al siguiente hueco `{}`.
 2. **Inserta bloques completos** con *Matrices y tablas* o *Ecuaciones*.
 3. **Revisa el resultado** a la derecha y ajusta tamaño, calidad, color y fondo.
 4. **Descarga** el PNG o el SVG, o copia la imagen directamente al portapapeles.
@@ -85,8 +85,8 @@ python3 -m http.server 8000
 
 MathJax va incluido en [`vendor/mathjax`](vendor/mathjax), así que la página no depende de ninguna CDN y funciona sin conexión.
 
-> **Nota sobre la caché:** `index.html` carga `style.css`, `data.js` y `app.js` con un parámetro de versión (`?v=5`).
-> Si modificas alguno de ellos, súbelo (`?v=6`, `?v=7`…) para que los navegadores descarguen la versión nueva.
+> **Nota sobre la caché:** `index.html` carga `style.css`, `data.js` y `app.js` con un parámetro de versión (`?v=6`).
+> Si modificas alguno de ellos, súbelo (`?v=7`, `?v=8`…) para que los navegadores descarguen la versión nueva.
 
 ## Estructura del proyecto
 
