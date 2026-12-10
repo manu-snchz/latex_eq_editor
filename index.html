@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es" data-theme="blueprint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlanoTeX — Editor de ecuaciones LaTeX</title>
+<meta name="description" content="Editor de ecuaciones LaTeX con biblioteca local y exportación vectorial a PNG de alta resolución y SVG.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a2540'/%3E%3Cpath d='M9 8h14M9 24h14M9 8l8 8-8 8' fill='none' stroke='%23ffd23f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+  window.MathJax = {
+    tex: {
+      packages: {'[-]': ['noundefined']},
+      formatError: function (jax, err) { throw err; }
+    },
+    svg: { fontCache: 'local' },
+    startup: { typeset: false }
+  };
+</script>
+<script id="mjx" async src="vendor/mathjax/tex-svg.js"></script>
+</head>
+<body>
+
+<div id="mjx-fail" class="banner" hidden>
+  No se pudo cargar MathJax (carpeta vendor/mathjax). Si abres index.html con doble clic, usa un servidor local o GitHub Pages.
+</div>
+
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <path d="M2 24h44M24 2v44" stroke="currentColor" stroke-width=".8" opacity=".5"/>
+      <path d="M16 14h16M16 34h16M16 14l10 10-10 10" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h1>Plano<span>TeX</span></h1>
+      <p>Mesa de delineante para ecuaciones · exportación vectorial</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn ghost" id="btn-help" title="Atajos y ayuda">Ayuda</button>
+    <button class="btn ghost" id="btn-theme" title="Cambiar tipo de papel">Papel: <b id="theme-label">plano azul</b></button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ============ PALETA ============ -->
+  <section class="panel" id="palette-panel">
+    <h2 class="panel-title"><i>01</i> Símbolos</h2>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="grid-symbols" id="symbols"></div>
+    <p class="hint">Clic = insertar. Si hay texto seleccionado, se envuelve. <kbd>Tab</kbd> salta al siguiente hueco <code>{}</code>.</p>
+  </section>
+
+  <!-- ============ CENTRO ============ -->
+  <section class="center">
+
+    <div class="panel" id="editor-panel">
+      <h2 class="panel-title"><i>02</i> Código LaTeX</h2>
+      <div class="editor-bar">
+        <input id="name" class="field name" type="text" placeholder="Nombre del plano…" maxlength="80" autocomplete="off">
+        <input id="tags" class="field tags" type="text" placeholder="etiquetas, separadas, por comas" maxlength="80" autocomplete="off">
+        <select id="examples" class="field" title="Cargar un ejemplo"><option value="">Ejemplos…</option></select>
+      </div>
+      <textarea id="tex" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Escribe aquí tu ecuación, p. ej.  e^{i\pi}+1=0"></textarea>
+      <div id="err" class="err" hidden></div>
+      <div class="editor-foot">
+        <span id="status" class="status"></span>
+        <div class="grow"></div>
+        <button class="btn" id="btn-clear">Vaciar</button>
+        <button class="btn" id="btn-save-new" title="Ctrl/Cmd + Mayús + S">Archivar como nuevo</button>
+        <button class="btn primary" id="btn-save" title="Ctrl/Cmd + S">Archivar</button>
+      </div>
+    </div>
+
+    <div class="panel sheet-panel">
+      <h2 class="panel-title"><i>03</i> Hoja de dibujo
+        <span class="seg" id="seg-preview" role="group" aria-label="Vista">
+          <button data-val="plano" class="on">Plano</button>
+          <button data-val="export">Tal como se exporta</button>
+        </span>
+      </h2>
+      <div class="sheet" id="sheet">
+        <div class="sheet-inner">
+          <div class="stage" id="stage">
+            <div class="part" id="part">
+              <div class="dim dim-h"><span id="dim-w">—</span></div>
+              <div class="dim dim-v"><span id="dim-h">—</span></div>
+              <div class="formula" id="formula"></div>
+            </div>
+            <p class="empty" id="empty">Escribe una fórmula para verla dibujada aquí.</p>
+          </div>
+          <div class="cajetin">
+            <div class="c-cell wide"><label>Denominación</label><b id="cj-name">—</b></div>
+            <div class="c-cell"><label>Plano nº</label><b id="cj-num">—</b></div>
+            <div class="c-cell"><label>Escala</label><b id="cj-scale">4:1</b></div>
+            <div class="c-cell"><label>Tamaño final</label><b id="cj-size">—</b></div>
+            <div class="c-cell"><label>Fecha</label><b id="cj-date">—</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="export-panel">
+      <h2 class="panel-title"><i>04</i> Exportación</h2>
+      <div class="export-grid">
+        <div class="ctl"><label>Modo</label>
+          <div class="seg" id="seg-mode"><button data-val="display" class="on">Bloque</button><button data-val="inline">En línea</button></div>
+        </div>
+        <div class="ctl"><label for="fs">Tamaño de letra <em id="fs-out">64 px</em></label>
+          <input type="range" id="fs" min="12" max="200" step="1" value="64">
+        </div>
+        <div class="ctl"><label>Resolución</label>
+          <div class="seg" id="seg-scale"><button data-val="1">×1</button><button data-val="2">×2</button><button data-val="4" class="on">×4</button><button data-val="8">×8</button></div>
+        </div>
+        <div class="ctl"><label for="pad">Margen <em id="pad-out">24 px</em></label>
+          <input type="range" id="pad" min="0" max="160" step="1" value="24">
+        </div>
+        <div class="ctl"><label>Color de tinta</label>
+          <div class="swatches" id="ink-sw">
+            <button data-c="#000000" style="--c:#000000" title="Negro"></button>
+            <button data-c="#ffffff" style="--c:#ffffff" title="Blanco"></button>
+            <button data-c="#0a2540" style="--c:#0a2540" title="Azul plano"></button>
+            <button data-c="#c4421a" style="--c:#c4421a" title="Rojo delineante"></button>
+            <button data-c="#1b7f4b" style="--c:#1b7f4b" title="Verde"></button>
+            <label class="custom" title="Otro color"><input type="color" id="ink-custom" value="#000000"></label>
+          </div>
+        </div>
+        <div class="ctl"><label>Fondo</label>
+          <div class="seg" id="seg-bg">
+            <button data-val="transparent" class="on">Transparente</button>
+            <button data-val="#ffffff">Blanco</button>
+            <button data-val="#0a2540">Plano</button>
+            <button data-val="custom">Otro</button>
+          </div>
+          <input type="color" id="bg-custom" value="#fff6d6" hidden>
+        </div>
+      </div>
+      <div class="export-actions">
+        <button class="btn primary big" id="btn-png">⬇ PNG nítido</button>
+        <button class="btn big" id="btn-svg">⬇ SVG vectorial</button>
+        <button class="btn" id="btn-copy-img">Copiar imagen</button>
+        <button class="btn" id="btn-copy-tex">Copiar LaTeX</button>
+        <button class="btn" id="btn-copy-link">Copiar enlace</button>
+        <span class="grow"></span>
+        <span class="final" id="final-size">—</span>
+      </div>
+      <p class="hint">El PNG se genera a partir del dibujo vectorial a la resolución elegida, por eso no se pixela. El SVG se puede escalar sin límite (Word, Inkscape, Illustrator, Figma…).</p>
+    </div>
+
+  </section>
+
+  <!-- ============ BIBLIOTECA ============ -->
+  <aside class="panel" id="library-panel">
+    <h2 class="panel-title"><i>05</i> Archivo de planos <em id="lib-count">0</em></h2>
+    <input id="search" class="field" type="search" placeholder="Buscar por nombre, código o etiqueta…" autocomplete="off">
+    <div class="chips" id="chips"></div>
+    <div class="cards" id="cards"></div>
+    <div class="lib-foot">
+      <button class="btn" id="btn-export-all">Exportar copia (.json)</button>
+      <button class="btn" id="btn-import">Importar…</button>
+      <input type="file" id="file-import" accept="application/json,.json" hidden>
+    </div>
+    <p class="hint">Se guarda en este navegador (<code>localStorage</code>). Para llevarlo a otro equipo, exporta e importa la copia .json.</p>
+  </aside>
+</main>
+
+<footer class="foot">PlanoTeX · hecho con MathJax · sin servidores, sin cuentas, sin límites.</footer>
+
+<dialog id="help">
+  <form method="dialog">
+    <h3>Atajos y trucos</h3>
+    <table>
+      <tr><td><kbd>Ctrl/⌘</kbd> + <kbd>S</kbd></td><td>Archivar (actualiza el plano abierto)</td></tr>
+      <tr><td><kbd>Ctrl/⌘</kbd> + <kbd>Mayús</kbd> + <kbd>S</kbd></td><td>Archivar como nuevo</td></tr>
+      <tr><td><kbd>Ctrl/⌘</kbd> + <kbd>E</kbd></td><td>Descargar PNG</td></tr>
+      <tr><td><kbd>Tab</kbd></td><td>Saltar al siguiente hueco <code>{}</code></td></tr>
+    </table>
+    <p>Paquetes soportados: AMS, <code>\cancel</code>, <code>\color</code>, <code>\ce{}</code> (química), <code>physics</code>, <code>\bm</code>/<code>\boldsymbol</code>…</p>
+    <p>El botón <b>Copiar enlace</b> guarda la fórmula dentro de la URL: sirve para compartirla sin cuentas.</p>
+    <button class="btn primary">Cerrar</button>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
