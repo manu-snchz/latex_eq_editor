@@ -167,6 +167,7 @@ const EQUATIONS = [
   ['Álgebra lineal', 'Matriz de rotación', R`R(\theta)=\begin{pmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{pmatrix}`],
   ['Álgebra lineal', 'Matriz identidad 3×3', R`I_3=\begin{pmatrix}1&0&0\\0&1&0\\0&0&1\end{pmatrix}`],
   ['Álgebra lineal', 'Diagonalización', R`A=PDP^{-1},\qquad D=\operatorname{diag}(\lambda_1,\dots,\lambda_n)`],
+  ['Álgebra lineal', 'Núcleo de una aplicación',R`\ker(f) = \left\{ v \in V \mid f(v) = 0\right\}`],
 
   /* ---------- Probabilidad y estadística ---------- */
   ['Probabilidad', 'Teorema de Bayes', R`P(A\mid B)=\frac{P(B\mid A)\,P(A)}{P(B)}`],
